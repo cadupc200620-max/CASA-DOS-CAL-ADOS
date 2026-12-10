@@ -1832,6 +1832,7 @@ function render(){
   else body=({painel:viewDash,produtos:viewProducts,movimentar:viewMove,crediario:viewCred,loja:viewStore})[ui.route]();
   $('#app').replaceChildren(...[topbar(),h('main',{class:'wrap main'},banner(),body),footer(),savebar(),modalProduct(),credModal(),cartFab(),cartModal()].filter(Boolean));
   try{document.title=(draft.store.name||'Loja')+(ui.canEdit&&ui.route!=='vitrine'?' · Painel':'');}catch(e){}
+  try{const lg=draft.store.logo;let l=document.querySelector('link[rel="icon"]');if(lg){if(!l){l=document.createElement('link');l.rel='icon';document.head.append(l);}if(l.getAttribute('href')!==lg) l.setAttribute('href',lg);}else if(l&&l.dataset.auto){l.remove();}if(l&&lg) l.dataset.auto='1';}catch(e){}
   document.documentElement.classList.toggle('lock',ui.editing!==undefined||!!ui.cm||!!ui.me);
   const af=ui.focus?document.getElementById(ui.focus):$('[data-autofocus]');
   ui.focus=null;
