@@ -303,6 +303,13 @@ a.btn.primary{color:var(--brand-ink)}
 .loginbox .form{margin-top:12px}
 .codeb{background:var(--surface-2);border-radius:8px;padding:10px 12px;font:13px/1.5 var(--font-mono,monospace);overflow-x:auto;white-space:pre;margin:8px 0}
 .top-in .btn.sm{margin-left:8px}
+.team-add{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}
+.team-add .field{flex:1 1 240px;min-width:0}
+.team-list{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.team-list li{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface)}
+.team-list .em{font-weight:600;overflow-wrap:anywhere;min-width:0}
+.team-list .st{font-size:12px;color:var(--muted)}
+.team-list .st.on{color:var(--brand)}
 </style></head>
 <body>
 <div id="app"></div>
@@ -313,7 +320,7 @@ a.btn.primary{color:var(--brand-ink)}
 'use strict';
 const $=(s,r)=>(r||document).querySelector(s);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const ROUTES=['vitrine','painel','produtos','movimentar','crediario','loja'];
+const ROUTES=['vitrine','painel','produtos','movimentar','crediario','loja','equipe'];
 
 const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const NUM=new Intl.NumberFormat('pt-BR');
@@ -379,7 +386,9 @@ const STATUS_LABEL={ok:'Em estoque',low:'Estoque baixo',out:'Esgotado'};
 const SHOP_LABEL={ok:'Disponível',low:'Poucas unidades',out:'Esgotado'};
 const TYPE_LABEL={in:'Entrada',out:'Saída',adj:'Ajuste'};
 
-function change(fn){fn(draft);ui.dirty++;ui.rev++;render();}
+let autoT=0;
+function autoSave(){clearTimeout(autoT);autoT=setTimeout(()=>{if(ui.canEdit&&ui.dirty>0) publish(true);},700);}
+function change(fn){fn(draft);ui.dirty++;ui.rev++;render();autoSave();}
 function addMove(d,p,v,type,delta,note){
   d.moves.push({id:uid(),pid:p.id,name:p.name,vid:v.id,size:v.size,type:type,d:delta,after:v.qty,note:note||'',at:new Date().toISOString()});
   if(d.moves.length>400) d.moves.splice(0,d.moves.length-400);
@@ -499,7 +508,7 @@ function topbar(){
       ui.canEdit?h('nav',{class:'seg-group','aria-label':'Áreas'},navLink('vitrine','Vitrine',!adm),navLink('painel','Painel',adm)):null,
       ui.canEdit?h('button',{class:'btn sm ghost',type:'button',onclick:logout},ui.confirmOut?'Sair sem publicar?':'Sair'):topWa()),
     adm?h('div',{class:'wrap'},h('nav',{class:'subnav','aria-label':'Painel'},
-      tab('painel','Resumo',need||null),tab('produtos','Produtos'),tab('movimentar','Movimentar'),tab('crediario','Crediário',credLateCount()||null),tab('loja','Loja'))):null);
+      tab('painel','Resumo',need||null),tab('produtos','Produtos'),tab('movimentar','Movimentar'),tab('crediario','Crediário',credLateCount()||null),tab('loja','Loja'),ui.owner?tab('equipe','Equipe'):null)):null);
 }
 function banner(){
   if(!ui.canEdit||ui.route==='vitrine'||!draft.products.some(p=>p.ex)) return null;
@@ -513,7 +522,7 @@ function banner(){
         d.products=d.products.filter(p=>!p.ex);
         d.moves=d.moves.filter(m=>!ids.has(m.pid));
       });
-      toast('Exemplos removidos. Publique para atualizar a vitrine.');
+      toast('Exemplos removidos.');
     }},ui.confirmEx?'Confirmar: remover produtos de exemplo':'Remover exemplos'));
 }
 function savebar(){
@@ -1369,7 +1378,7 @@ function viewStore(){
   const wa=h('input',{class:'input',id:'s-wa',type:'text',inputmode:'tel',maxlength:'20',value:s.whatsapp?phoneFmt(String(s.whatsapp)):'',placeholder:'Ex.: 11 99999-0000'});
   const logoIn=h('input',{type:'file',accept:'image/*',id:'s-logo',class:'sr',onchange:async e=>{
     const f=e.target.files&&e.target.files[0];if(!f) return;
-    try{const u=await logoFromFile(f);change(d=>{d.store.logo=u;});toast('Logo atualizada. Publique as alterações para valer na vitrine.');}
+    try{const u=await logoFromFile(f);change(d=>{d.store.logo=u;});toast('Logo atualizada.');}
     catch(x){err.textContent='Não consegui ler essa imagem. Tente outra (JPG ou PNG).';err.hidden=false;}
   }});
   const logoField=h('div',{class:'field'},h('span',{class:'lbl'},'Logo da loja'),
@@ -1408,14 +1417,66 @@ function viewStore(){
         h('div',{class:'stack',style:'margin-top:10px'},
           h('p',{},'Seu cadastro completo (produtos, quantidades e histórico) fica guardado no banco de dados, protegido pelo seu login. Só a sua conta consegue ler ou alterar.'),
           h('p',{},'A vitrine pública recebe só os produtos marcados como “Mostrar na vitrine”, com preço, foto e se há ou não cada tamanho. Quantidades exatas, mínimo, custos e histórico nunca vão para o público.'),
-          h('p',{},'Entradas e saídas são salvas na hora. Cadastro e edição de produto ficam esperando você tocar em “Publicar alterações”.')))));
+          h('p',{},'Tudo é salvo sozinho, um instante depois de cada mudança (produto, estoque, crediário, dados da loja), e a vitrine já mostra. Se der falha de internet, aparece um aviso e o botão “Publicar alterações” tenta de novo.')))));
 }
 function viewNoAccess(){
   return h('div',{class:'locked'},h('h1',{},'Sem acesso ao painel'),
-    h('p',{class:'muted'},'Esta conta não é administradora da loja. Se você é cliente, a vitrine mostra o que temos.'),
+    h('p',{class:'muted'},'Esta conta ainda não tem acesso. Se você é da equipe, peça ao dono para adicionar o seu e-mail na aba Equipe e confirme o e-mail da sua conta. Se você é cliente, a vitrine mostra o que temos.'),
     h('div',{class:'btns'},
       h('a',{class:'btn primary',href:'#vitrine',onclick:e=>{e.preventDefault();go('vitrine');}},'Ver a vitrine'),
       h('button',{class:'btn ghost',type:'button',onclick:doSignOut},'Sair')));
+}
+async function loadTeam(){
+  if(ui.teamBusy) return;
+  ui.teamBusy=true;
+  try{const r=await sb.rpc('team_list');if(r.error) throw r.error;ui.team=r.data||[];ui.teamErr='';}
+  catch(e){ui.team=[];ui.teamErr=/not_owner/.test(e&&e.message||'')?'':'Não consegui carregar a equipe. Se você ainda não rodou o arquivo supabase-equipe.sql no Supabase, rode agora.';}
+  ui.teamBusy=false;if(ui.route==='equipe') render();
+}
+function viewTeam(){
+  if(!ui.owner) return h('div',{class:'locked'},h('h1',{},'Só o dono'),
+    h('p',{class:'muted'},'Apenas o dono da loja gerencia a equipe.'),
+    h('a',{class:'btn primary',href:'#painel',onclick:e=>{e.preventDefault();go('painel');}},'Voltar ao painel'));
+  if(ui.team===undefined) loadTeam();
+  const em=h('input',{class:'input',id:'tm-mail',type:'email',maxlength:'120',placeholder:'email@exemplo.com'});
+  const err=h('p',{class:'form-err',role:'alert',hidden:!ui.teamErr},ui.teamErr||'');
+  const add=async ev=>{
+    ev.preventDefault();
+    const v=em.value.trim().toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)){err.textContent='Informe um e-mail válido.';err.hidden=false;return;}
+    const r=await sb.rpc('team_add',{p_email:v});
+    if(r.error){err.textContent=/too_many/.test(r.error.message||'')?'Limite de 20 pessoas na equipe.':'Não consegui adicionar. Tente de novo.';err.hidden=false;return;}
+    ui.teamErr='';ui.team=undefined;toast('Pessoa adicionada. Agora ela deve criar a conta no site.');render();
+  };
+  const del=async e=>{
+    if(ui.teamDel!==e){ui.teamDel=e;render();return;}
+    const r=await sb.rpc('team_remove',{p_email:e});
+    ui.teamDel=null;
+    if(r.error){toast('Não consegui remover. Tente de novo.');render();return;}
+    ui.team=undefined;toast('Acesso removido.');render();
+  };
+  const rows=Array.isArray(ui.team)?ui.team:null;
+  return h('div',{},
+    h('div',{class:'page-h'},h('h1',{},'Equipe')),
+    h('section',{class:'panel'},
+      h('h2',{},'Adicionar pessoa'),
+      h('p',{class:'sub'},'Quem você adicionar terá o mesmo acesso que você (vitrine, produtos, movimentações, crediário e dados da loja), menos esta aba Equipe. Só o dono adiciona ou remove pessoas.'),
+      h('form',{class:'team-add',novalidate:true,onsubmit:add},
+        field('E-mail da pessoa','tm-mail',em),
+        h('button',{type:'submit',class:'btn primary'},'Adicionar')),
+      err,
+      h('ol',{class:'steps'},
+        h('li',{},'Adicione o e-mail aqui.'),
+        h('li',{},'A pessoa abre o site, vai em “Área da loja” e toca em “Sou da equipe e ainda não tenho conta”.'),
+        h('li',{},'Ela cria a senha e confirma o e-mail pelo link que chega na caixa de entrada.'),
+        h('li',{},'Pronto: ao entrar, ela já vê o painel. Se tirar o e-mail da lista, o acesso acaba na hora.'))),
+    h('section',{class:'panel',style:'margin-top:16px'},
+      h('h2',{},'Pessoas com acesso'),
+      rows===null?h('p',{class:'muted'},'Carregando…'):
+      rows.length===0?h('p',{class:'muted'},'Ninguém ainda. Você é o único com acesso.'):
+      h('ul',{class:'team-list'},rows.map(x=>h('li',{},
+        h('div',{},h('div',{class:'em'},x.email),h('div',{class:'st'+(x.signed_up?' on':'')},x.signed_up?'Conta criada e confirmada':'Aguardando criar a conta')),
+        h('button',{type:'button',class:'btn sm'+(ui.teamDel===x.email?' danger':''),onclick:()=>del(x.email)},ui.teamDel===x.email?'Confirmar remoção':'Remover'))))));
 }
 function viewLogin(){
   const email=h('input',{class:'input',id:'lg-mail',type:'email',autocomplete:'username',required:true,'data-autofocus':'1'});
@@ -1444,7 +1505,41 @@ function viewLogin(){
       field('Senha','lg-pass',pass),
       err,
       h('div',{class:'form-act'},h('button',{type:'submit',class:'btn primary',disabled:ui.loginBusy},ui.loginBusy?'Entrando…':'Entrar'))),
-    h('p',{style:'margin-top:14px'},h('a',{href:'#vitrine',onclick:e=>{e.preventDefault();go('vitrine');}},'Voltar para a vitrine'))));
+    h('p',{style:'margin-top:14px'},h('a',{href:'#vitrine',onclick:e=>{e.preventDefault();go('vitrine');}},'Voltar para a vitrine')),
+    h('p',{style:'margin-top:8px'},h('a',{href:'#',onclick:e=>{e.preventDefault();ui.signup=true;ui.loginErr='';render();}},'Sou da equipe e ainda não tenho conta'))));
+}
+function viewSignup(){
+  const email=h('input',{class:'input',id:'su-mail',type:'email',autocomplete:'username',required:true,'data-autofocus':'1'});
+  const pass=h('input',{class:'input',id:'su-pass',type:'password',autocomplete:'new-password',required:true,minlength:'6'});
+  const err=h('p',{class:'form-err',role:'alert',hidden:!ui.loginErr},ui.loginErr);
+  const ok=h('p',{class:'sub',role:'status',hidden:!ui.signupDone},'Quase lá! Enviamos um e-mail de confirmação. Abra o e-mail, toque no link e depois volte aqui para entrar.');
+  const onSubmit=async ev=>{
+    ev.preventDefault();
+    if(ui.loginBusy) return;
+    const em=email.value.trim().toLowerCase(),pw=pass.value;
+    const fail=m=>{err.textContent=m;err.hidden=false;};
+    if(!em||!pw) return fail('Informe o e-mail e uma senha.');
+    if(pw.length<6) return fail('A senha precisa ter pelo menos 6 caracteres.');
+    ui.loginBusy=true;ui.loginErr='';render();
+    const r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
+    ui.loginBusy=false;
+    if(r.error){
+      const m=r.error.message||'';
+      ui.loginErr=/registered|already/i.test(m)?'Este e-mail já tem conta. Volte e use “Entrar”.':/rate|limit|seconds/i.test(m)?'Muitas tentativas. Espere um pouco e tente de novo.':/network|fetch|failed/i.test(m)?'Sem conexão com o servidor. Tente de novo.':'Não consegui criar a conta. Confira o e-mail e tente de novo.';
+      render();return;
+    }
+    if(r.data&&r.data.session){ui.session=true;ui.signup=false;await enterAdmin();if(ui.canEdit) go('painel');return;}
+    ui.signupDone=true;render();
+  };
+  return h('div',{class:'loginbox'},h('section',{class:'panel'},
+    h('h1',{style:'font:700 24px var(--font-display)'},'Criar conta da equipe'),
+    h('p',{class:'sub'},'Use o mesmo e-mail que o dono cadastrou na aba Equipe. Sem isso a conta não terá acesso ao painel.'),
+    ui.signupDone?ok:h('form',{class:'form',novalidate:true,onsubmit:onSubmit},
+      field('E-mail','su-mail',email),
+      field('Crie uma senha','su-pass',pass,'','Mínimo de 6 caracteres.'),
+      err,
+      h('div',{class:'form-act'},h('button',{type:'submit',class:'btn primary',disabled:ui.loginBusy},ui.loginBusy?'Criando…':'Criar conta'))),
+    h('p',{style:'margin-top:14px'},h('a',{href:'#',onclick:e=>{e.preventDefault();ui.signup=false;ui.signupDone=false;ui.loginErr='';render();}},'Já tenho conta: entrar'))));
 }
 function viewSetup(){
   return h('div',{class:'loginbox'},h('section',{class:'panel'},
@@ -1827,9 +1922,9 @@ function render(){
   else if(ui.phase==='error') body=viewFail();
   else if(ui.route==='vitrine') body=viewShop();
   else if(!ui.authReady) body=h('p',{class:'muted pad'},'Verificando acesso…');
-  else if(!ui.session) body=viewLogin();
+  else if(!ui.session) body=ui.signup?viewSignup():viewLogin();
   else if(!ui.canEdit) body=viewNoAccess();
-  else body=({painel:viewDash,produtos:viewProducts,movimentar:viewMove,crediario:viewCred,loja:viewStore})[ui.route]();
+  else body=({painel:viewDash,produtos:viewProducts,movimentar:viewMove,crediario:viewCred,loja:viewStore,equipe:viewTeam})[ui.route]();
   $('#app').replaceChildren(...[topbar(),h('main',{class:'wrap main'},banner(),body),footer(),savebar(),modalProduct(),credModal(),cartFab(),cartModal()].filter(Boolean));
   try{document.title=(draft.store.name||'Loja')+(ui.canEdit&&ui.route!=='vitrine'?' · Painel':'');}catch(e){}
   try{const lg=draft.store.logo;let l=document.querySelector('link[rel="icon"]');if(lg){if(!l){l=document.createElement('link');l.rel='icon';document.head.append(l);}if(l.getAttribute('href')!==lg) l.setAttribute('href',lg);}else if(l&&l.dataset.auto){l.remove();}if(l&&lg) l.dataset.auto='1';}catch(e){}
@@ -1854,7 +1949,9 @@ async function enterAdmin(){
     const a=await sb.rpc('is_admin');
     if(a.error) throw a.error;
     ui.canEdit=!!a.data;
+    ui.owner=false;ui.team=undefined;
     if(ui.canEdit){
+      try{const o=await sb.rpc('is_owner');ui.owner=!!(o&&!o.error&&o.data);}catch(e){ui.owner=false;}
       const r=await sb.from('catalog').select('data,version').eq('id','admin').maybeSingle();
       if(r.error) throw r.error;
       if(r.data){saved=normalize(r.data.data);ui.version=r.data.version;}
@@ -1875,7 +1972,7 @@ async function enterAdmin(){
 }
 async function doSignOut(){
   try{await sb.auth.signOut();}catch(e){}
-  ui.session=false;ui.canEdit=false;ui.confirmOut=false;ui.dirty=0;ui.rev=0;ui.version=0;ui.editing=undefined;assetsApi=null;
+  ui.session=false;ui.canEdit=false;ui.owner=false;ui.team=undefined;ui.signup=false;ui.signupDone=false;ui.confirmOut=false;ui.dirty=0;ui.rev=0;ui.version=0;ui.editing=undefined;assetsApi=null;
   try{await loadPublic();}catch(e){}
   ui.authReady=true;
   go('vitrine');render();
