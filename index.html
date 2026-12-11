@@ -155,6 +155,34 @@ html,body{overflow-x:clip}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .pricetag{position:relative;background:var(--tag);color:var(--tag-ink);font:700 17px var(--font-display);padding:4px 10px 4px 19px;
   clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%);font-variant-numeric:tabular-nums;white-space:nowrap}
+.shop[data-tema="natal"]{--brand:#1E6B3A;--brand-ink:#fff;--brand-soft:#DDEFE3;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="natal"] .hero{--hero:#7A1519}
+.shop[data-tema="anonovo"]{--brand:#1F3A8A;--brand-ink:#fff;--brand-soft:#DFE6F7;--tag:#E8C766;--tag-ink:#2A2200}
+.shop[data-tema="anonovo"] .hero{--hero:#0B1B3F}
+.shop[data-tema="pascoa"]{--brand:#7B3F98;--brand-ink:#fff;--brand-soft:#EEDFF5;--tag:#FFD6E0;--tag-ink:#4A1630}
+.shop[data-tema="pascoa"] .hero{--hero:#4E2F1B}
+.shop[data-tema="maes"]{--brand:#B83280;--brand-ink:#fff;--brand-soft:#F8DDEB;--tag:#FBD5E8;--tag-ink:#5A1747}
+.shop[data-tema="maes"] .hero{--hero:#7B2D6B}
+.shop[data-tema="namorados"]{--brand:#C2185B;--brand-ink:#fff;--brand-soft:#FADCE7;--tag:#FFC1D8;--tag-ink:#5A0F2E}
+.shop[data-tema="namorados"] .hero{--hero:#8E1B4A}
+.shop[data-tema="pais"]{--brand:#1D5FA8;--brand-ink:#fff;--brand-soft:#DCE8F6;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="pais"] .hero{--hero:#12365F}
+.shop[data-tema="criancas"]{--brand:#E8590C;--brand-ink:#fff;--brand-soft:#FDE6D8;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="criancas"] .hero{--hero:#2B59C3}
+.shop[data-tema="junina"]{--brand:#C2410C;--brand-ink:#fff;--brand-soft:#FDE5D6;--tag:#FDE047;--tag-ink:#3B2A00}
+.shop[data-tema="junina"] .hero{--hero:#8B3A0F}
+.shop[data-tema="aulas"]{--brand:#0E7490;--brand-ink:#fff;--brand-soft:#D8EEF4;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="aulas"] .hero{--hero:#0F5C7A}
+.shop[data-tema="black"]{--brand:#262626;--brand-ink:#fff;--brand-soft:#E5E5E5;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="black"] .hero{--hero:#0A0A0A}
+.deco{position:absolute;top:10px;left:0;right:0;font-size:20px;letter-spacing:.35em;white-space:nowrap;overflow:hidden;opacity:.85;pointer-events:none;text-align:center}
+.thememsg{margin-top:14px;display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:8px 14px;border-radius:12px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
+.shop[data-tema] .hero{padding-top:60px}
+.themes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+.themecard{display:flex;flex-direction:column;gap:6px;align-items:flex-start;text-align:left;background:var(--surface);border:2px solid var(--line);border-radius:14px;padding:10px;cursor:pointer;font:inherit;color:inherit;min-width:0}
+.themecard.on{border-color:var(--brand);box-shadow:0 0 0 2px var(--brand-soft)}
+.themecard .sw{display:flex;align-items:center;gap:8px;width:100%}.themecard .sw i{flex:1;height:26px;border-radius:8px}.themecard .sw b{font-size:22px}
+.themecard strong{font:600 14px var(--font-display)}
 .card{position:relative}
 .scanov{position:fixed;inset:0;z-index:100;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 .scanov video{width:min(520px,100%);border-radius:14px;background:#000}.scanmsg{color:#fff;text-align:center}
@@ -410,6 +438,8 @@ const ui={me:null,meDel:false,mvLimit:20,credQ:'',credF:'',credCli:null,cm:null,
 const tot=p=>p.vars.reduce((a,v)=>a+v.qty,0);
 const hasSizes=p=>p.vars.some(v=>v.size!=='');
 const status=p=>{if(p.st) return p.st;const t=tot(p);return t<=0?'out':(t<=p.min?'low':'ok');};
+const THEMES=[['natal','Natal','🎄','🎄 ❄️ 🎁 ⭐ 🎄 ❄️ 🎁 ⭐ 🎄 ❄️ 🎁 ⭐','Feliz Natal! Presentes com muito conforto.','#7A1519','#1E6B3A'],['anonovo','Ano Novo','✨','✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆','Feliz Ano Novo! Comece o ano com o pé direito.','#0B1B3F','#1F3A8A'],['pascoa','Páscoa','🐰','🐰 🥚 🌷 🐰 🥚 🌷 🐰 🥚 🌷 🐰 🥚 🌷','Feliz Páscoa! Ofertas para adoçar o seu dia.','#4E2F1B','#7B3F98'],['maes','Dia das Mães','🌸','🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷','Dia das Mães: presenteie quem sempre cuidou de você.','#7B2D6B','#B83280'],['namorados','Dia dos Namorados','❤️','❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘','Dia dos Namorados: presentes que combinam com vocês.','#8E1B4A','#C2185B'],['pais','Dia dos Pais','👔','👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐','Dia dos Pais: conforto de sobra para quem merece.','#12365F','#1D5FA8'],['criancas','Dia das Crianças','🎈','🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨','Dia das Crianças: pezinhos felizes e confortáveis.','#2B59C3','#E8590C'],['junina','Festa Junina','🎉','🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥','Arraiá da loja: ofertas de São João!','#8B3A0F','#C2410C'],['aulas','Volta às aulas','🎒','🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚','Volta às aulas: calçados prontos para o ano todo.','#0F5C7A','#0E7490'],['black','Black Friday','🖤','🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥','BLACK FRIDAY: os melhores preços do ano!','#0A0A0A','#262626']];
+const themeOf=k=>THEMES.find(t=>t[0]===k)||null;
 const eff=p=>(p.promo&&p.promo<p.price)?p.promo:p.price;
 const onSale=p=>!!(p.promo&&p.promo<p.price);
 const isNewP=p=>!!(p.at&&Date.now()-Date.parse(p.at)<30*864e5);
@@ -903,12 +933,15 @@ function viewShop(){
   const waUrl=wa?'https://wa.me/'+(wa.length<=11?'55'+wa:wa):'';
   const mapUrl=st.address?'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(st.address):'';
   const how=[['1','Escolha','Navegue pelos modelos e veja os tamanhos que temos.'],['2','Monte o carrinho','Adicione os produtos e ajuste as quantidades.'],['3','Finalize no WhatsApp','A mensagem já sai pronta. Combine pagamento e entrega com a loja.']];
-  return h('section',{class:'shop'},
+  const th=themeOf(st.theme);
+  return h('section',{class:'shop','data-tema':th?th[0]:null},
     h('div',{class:'hero'},
+      th?h('div',{class:'deco','aria-hidden':'true'},th[3]):null,
       h('div',{class:'hero-in'},
-        h('p',{class:'eyebrow'},'Vitrine online'),
+        h('p',{class:'eyebrow'},th?th[2]+' '+th[1]:'Vitrine online'),
         h('h1',{},st.name||'Nossa loja'),
         st.about?h('p',{class:'lede'},st.about):null,
+        th?h('p',{class:'thememsg'},(st.themeMsg||'').trim()||th[4]):null,
         h('div',{class:'hero-cta'},
           wa?h('a',{class:'btn cta',href:waUrl,target:'_blank',rel:'noopener'},icon('chat',18),'Chamar no WhatsApp'):null,
           mapUrl?h('a',{class:'btn ghostw',href:mapUrl,target:'_blank',rel:'noopener'},icon('pin',18),'Como chegar'):null),
@@ -1785,6 +1818,18 @@ function viewMove(){
 }
 
 /* ---------- painel: loja ---------- */
+function themePanel(){
+  const cur=draft.store.theme||'';
+  const th=themeOf(cur);
+  const card=(k,n,e,hero,brand)=>h('button',{type:'button',class:'themecard'+(cur===k?' on':''),'aria-pressed':cur===k?'true':'false',onclick:()=>{change(d=>{if(k) d.store.theme=k;else delete d.store.theme;});toast(k?'Tema '+n+' aplicado. Veja na Vitrine.':'Tema removido.');}},
+    h('span',{class:'sw','aria-hidden':'true'},h('b',{},e),h('i',{style:'background:'+hero}),h('i',{style:'background:'+brand})),h('strong',{},n));
+  const msg=h('input',{class:'input',id:'th-msg',type:'text',maxlength:'90',value:draft.store.themeMsg||'',placeholder:th?th[4]:'',disabled:!th,onchange:()=>{const v=msg.value.trim();change(d=>{if(v) d.store.themeMsg=v;else delete d.store.themeMsg;});}});
+  return h('section',{class:'panel'},
+    h('h2',{},'Tema da vitrine'),
+    h('p',{class:'sub'},'Muda as cores e a faixa do topo da vitrine para a data comemorativa. Troque quando quiser; é só voltar para “Padrão”.'),
+    h('div',{class:'themes'},card('','Padrão','🛍️','#0B4A3D','#0E5A4B'),...THEMES.map(t=>card(t[0],t[1],t[2],t[5],t[6]))),
+    h('div',{class:'stack',style:'margin-top:12px'},field('Frase da campanha','th-msg',msg,'','Aparece no topo da vitrine. Em branco, usa a frase padrão do tema. Ex.: Tudo com 20% de desconto até domingo!')));
+}
 function backupPanel(){
   const msg=h('p',{class:'muted',role:'status'},ui.bkMsg||'');
   const file=h('input',{type:'file',accept:'.json,application/json',class:'sr',id:'bk-file',onchange:async e=>{
@@ -1841,7 +1886,7 @@ function viewStore(){
     const digits=wa.value.replace(/\D/g,'');
     if(digits&&(digits.length<10||digits.length>13)) return fail('Informe o WhatsApp com DDD, por exemplo 11 99999-0000.');
     const keepLogo=draft.store.logo;
-    change(d=>{d.store={name:nm,about:about.value.trim(),hours:hours.value.trim(),address:addr.value.trim(),whatsapp:digits};if(keepLogo) d.store.logo=keepLogo;});
+    change(d=>{Object.assign(d.store,{name:nm,about:about.value.trim(),hours:hours.value.trim(),address:addr.value.trim(),whatsapp:digits});if(keepLogo) d.store.logo=keepLogo;});
     toast('Dados da loja atualizados.');
   };
   return h('div',{},
@@ -1859,6 +1904,7 @@ function viewStore(){
           field('WhatsApp','s-wa',wa,'','Com DDD. O cliente toca e abre a conversa.'),
           err,
           h('div',{class:'form-act'},h('button',{type:'submit',class:'btn primary'},'Salvar dados')))),
+      themePanel(),
       backupPanel(),
       h('section',{class:'panel'},
         h('h2',{},'Como os dados são guardados'),
