@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Loja</title><meta name="robots" content="index,follow"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap">
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Loja</title><meta name="robots" content="index,follow"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&amp;family=Inter:wght@400;500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;family=Press+Start+2P&amp;display=swap">
 <style>[hidden]{display:none!important}img{max-width:100%}body{margin:0}
 
 /* Layout: barra fixa no topo; vitrine pública em grade de etiquetas; painel com abas (Resumo, Produtos, Movimentar, Loja). */
@@ -220,6 +220,22 @@ html:root[data-tema="natal"]:not(.dk) #fx i{color:#fff}
 @keyframes fxfall{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(var(--sw,20px),55vh,0) rotate(180deg)}100%{transform:translate3d(calc(var(--sw,20px) * -1),115vh,0) rotate(360deg)}}
 @keyframes fxrise{0%{transform:translate3d(0,0,0) scale(.8);opacity:0}10%{opacity:.9}100%{transform:translate3d(var(--sw,20px),-115vh,0) scale(1.1);opacity:0}}
 .mover{position:absolute;left:50%;width:100vw;margin-left:-50vw;top:6px;height:56px;overflow:hidden;pointer-events:none}
+#fx i.sq{background:#fff;box-shadow:none;border-radius:0}
+.mover.m-natal{height:56px}
+.mover .train{position:absolute;top:4px;left:-300px;display:flex;align-items:flex-end;gap:8px;animation:fxflyr 24s steps(160) infinite}
+.mover .train svg.sleigh{margin-right:6px}
+.px.anim .f2{visibility:hidden}.px.anim .f1{animation:fxf1 .5s steps(1,end) infinite}.px.anim .f2{animation:fxf2 .5s steps(1,end) infinite}
+.px.tree .f1,.px.tree .f2{animation-duration:.9s!important}
+@keyframes fxf1{0%{visibility:visible}50%{visibility:hidden}}
+@keyframes fxf2{0%{visibility:hidden}50%{visibility:visible}}
+@keyframes fxflyr{0%{transform:translateX(0)}65%,100%{transform:translateX(calc(100vw + 260px))}}
+.mover .train svg{animation:fxbobp 1s steps(2,end) infinite}
+@keyframes fxbobp{0%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.pxtree{position:absolute;right:8px;bottom:6px;pointer-events:none}
+@media (max-width:640px){.pxtree{display:none}}
+.shop[data-tema="natal"] .eyebrow,.shop[data-tema="natal"] .thememsg{font-family:'Press Start 2P',ui-monospace,monospace}
+.shop[data-tema="natal"] .eyebrow{font-size:10px;letter-spacing:.06em;border-radius:0;box-shadow:3px 3px 0 #000}
+.shop[data-tema="natal"] .thememsg{font-size:11px;line-height:1.7;border-radius:0;border:3px solid #fff;background:rgba(0,0,0,.35);box-shadow:4px 4px 0 #000;font-weight:400;padding:10px 12px}
 .mover span{position:absolute;top:2px;left:0;white-space:nowrap;font-size:34px;animation:fxfly 22s linear infinite}
 .mover span i{display:inline-block;font-style:normal;animation:fxbob 1.6s ease-in-out infinite}
 .mover.m-black span{font:800 20px var(--font-display);letter-spacing:.08em;color:#FFD84D;top:10px;animation-duration:26s}
@@ -227,7 +243,7 @@ html:root[data-tema="natal"]:not(.dk) #fx i{color:#fff}
 @keyframes fxfly{0%{transform:translateX(102vw)}70%,100%{transform:translateX(-110%)}}
 @keyframes fxbob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 @keyframes fxhop{0%,100%{transform:translateY(0)}50%{transform:translateY(-14px)}}
-@media (prefers-reduced-motion: reduce){#fx{display:none}.mover span,.mover span i{animation:none}.mover span{left:12px}}
+@media (prefers-reduced-motion: reduce){#fx{display:none}.mover span,.mover span i,.mover .train,.mover .train svg,.px .f1,.px .f2{animation:none!important}.mover span{left:12px}.mover .train{left:12px}.px.anim .f2{visibility:hidden}.px .f1{visibility:visible}}
 .card{position:relative}
 .scanov{position:fixed;inset:0;z-index:100;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 .scanov video{width:min(520px,100%);border-radius:14px;background:#000}.scanmsg{color:#fff;text-align:center}
@@ -483,7 +499,7 @@ const ui={me:null,meDel:false,mvLimit:20,credQ:'',credF:'',credCli:null,cm:null,
 const tot=p=>p.vars.reduce((a,v)=>a+v.qty,0);
 const hasSizes=p=>p.vars.some(v=>v.size!=='');
 const status=p=>{if(p.st) return p.st;const t=tot(p);return t<=0?'out':(t<=p.min?'low':'ok');};
-const THEMES=[['natal','Natal','🎄','🎄 ❄️ 🎁 ⭐ 🎄 ❄️ 🎁 ⭐ 🎄 ❄️ 🎁 ⭐','Feliz Natal! Presentes com muito conforto.','#7A1519','#1E6B3A','❄|❅|❆','fall','🦌🦌🦌🛷🎅'],['anonovo','Ano Novo','✨','✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆','Feliz Ano Novo! Comece o ano com o pé direito.','#0B1B3F','#1F3A8A','✨|🎊|⭐','rise',''],['pascoa','Páscoa','🐰','🐰 🥚 🌷 🐰 🥚 🌷 🐰 🥚 🌷 🐰 🥚 🌷','Feliz Páscoa! Ofertas para adoçar o seu dia.','#4E2F1B','#7B3F98','🥚|🌷|🐣','fall','🐰'],['maes','Dia das Mães','🌸','🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷','Dia das Mães: presenteie quem sempre cuidou de você.','#7B2D6B','#B83280','🌸|🌺|💮','fall',''],['namorados','Dia dos Namorados','❤️','❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘','Dia dos Namorados: presentes que combinam com vocês.','#8E1B4A','#C2185B','❤️|💕|💗','rise',''],['pais','Dia dos Pais','👔','👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐','Dia dos Pais: conforto de sobra para quem merece.','#12365F','#1D5FA8','⭐|👞','fall',''],['criancas','Dia das Crianças','🎈','🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨','Dia das Crianças: pezinhos felizes e confortáveis.','#2B59C3','#E8590C','🎈|🎈|🧸','rise',''],['junina','Festa Junina','🎉','🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥','Arraiá da loja: ofertas de São João!','#8B3A0F','#C2410C','🔥|🌽|✨','rise',''],['aulas','Volta às aulas','🎒','🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚','Volta às aulas: calçados prontos para o ano todo.','#0F5C7A','#0E7490','✏️|📚|🎒','fall',''],['black','Black Friday','🖤','🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥','BLACK FRIDAY: os melhores preços do ano!','#0A0A0A','#262626','🏷️|🖤','fall','🖤 BLACK FRIDAY · MENOR PREÇO DO ANO 🖤']];
+const THEMES=[['natal','Natal','🎄','','Feliz Natal! Presentes com muito conforto.','#7A1519','#1E6B3A','PIX','fall','PIX'],['anonovo','Ano Novo','✨','✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆','Feliz Ano Novo! Comece o ano com o pé direito.','#0B1B3F','#1F3A8A','✨|🎊|⭐','rise',''],['pascoa','Páscoa','🐰','🐰 🥚 🌷 🐰 🥚 🌷 🐰 🥚 🌷 🐰 🥚 🌷','Feliz Páscoa! Ofertas para adoçar o seu dia.','#4E2F1B','#7B3F98','🥚|🌷|🐣','fall','🐰'],['maes','Dia das Mães','🌸','🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷','Dia das Mães: presenteie quem sempre cuidou de você.','#7B2D6B','#B83280','🌸|🌺|💮','fall',''],['namorados','Dia dos Namorados','❤️','❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘','Dia dos Namorados: presentes que combinam com vocês.','#8E1B4A','#C2185B','❤️|💕|💗','rise',''],['pais','Dia dos Pais','👔','👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐','Dia dos Pais: conforto de sobra para quem merece.','#12365F','#1D5FA8','⭐|👞','fall',''],['criancas','Dia das Crianças','🎈','🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨','Dia das Crianças: pezinhos felizes e confortáveis.','#2B59C3','#E8590C','🎈|🎈|🧸','rise',''],['junina','Festa Junina','🎉','🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥','Arraiá da loja: ofertas de São João!','#8B3A0F','#C2410C','🔥|🌽|✨','rise',''],['aulas','Volta às aulas','🎒','🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚','Volta às aulas: calçados prontos para o ano todo.','#0F5C7A','#0E7490','✏️|📚|🎒','fall',''],['black','Black Friday','🖤','🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥','BLACK FRIDAY: os melhores preços do ano!','#0A0A0A','#262626','🏷️|🖤','fall','🖤 BLACK FRIDAY · MENOR PREÇO DO ANO 🖤']];
 const themeOf=k=>THEMES.find(t=>t[0]===k)||null;
 const eff=p=>(p.promo&&p.promo<p.price)?p.promo:p.price;
 const onSale=p=>!!(p.promo&&p.promo<p.price);
@@ -981,8 +997,9 @@ function viewShop(){
   const th=themeOf(st.theme);
   return h('section',{class:'shop','data-tema':th?th[0]:null},
     h('div',{class:'hero'},
-      th?h('div',{class:'deco','aria-hidden':'true'},th[3]):null,
-      th&&th[9]&&st.themeFx!==false?h('div',{class:'mover m-'+th[0],'aria-hidden':'true'},h('span',{},h('i',{},th[9]))):null,
+      th&&th[3]?h('div',{class:'deco','aria-hidden':'true'},th[3]):null,
+      th&&th[9]&&st.themeFx!==false?(th[9]==='PIX'?pixTrain():h('div',{class:'mover m-'+th[0],'aria-hidden':'true'},h('span',{},h('i',{},th[9])))):null,
+      th&&th[0]==='natal'?pixTree():null,
       h('div',{class:'hero-in'},
         h('p',{class:'eyebrow'},th?th[2]+' '+th[1]:'Vitrine online'),
         h('h1',{},st.name||'Nossa loja'),
@@ -1864,6 +1881,29 @@ function viewMove(){
 }
 
 /* ---------- painel: loja ---------- */
+const PXPAL={b:'#9A6234',d:'#5C3A1A',a:'#E9C98E',n:'#FF3B3B',k:'#101010',w:'#FFFFFF',r:'#D62828',s:'#F6C9A0',y:'#FFD84D',g:'#2E9B4B',G:'#1F7A38',t:'#7A4A21',o:'#FF8A1F',c:'#4FC3F7',p:'#FF5CA8',Y:'#FFF27A'};
+const PX={deerA:["..........a.a.", "..........aaa.", ".........bbbbb", "d........bkbbn", "bb.bbbbbbbbbb.", "bbbbbbbbbbbb..", "bbbbbbbbbbb...", ".bbbbbbbbb....", ".b.b....b.b...", ".d.d....d.d..."],deerB:["..........a.a.", "..........aaa.", ".........bbbbb", "d........bkbbn", "bb.bbbbbbbbbb.", "bbbbbbbbbbbb..", "bbbbbbbbbbb...", ".bbbbbbbbb....", "..bb......bb..", "..dd......dd.."],sleigh:["..........rrr......", ".........rrrrw.....", ".........wwwww.....", "........wsksssw....", "........wwwwwww....", "...GGG..rrrrrrr....", "..GGGGGGrrrrrrrGG..", ".GGGGGGGGGGGGGGGGG.", ".GGGGGGGGGGGGGGGGGG", "..GGGGGGGGGGGGGGG.y", "yyyyyyyyyyyyyyyyyyy", "..................y"],tree:["........Y........", ".......YYY.......", "........g........", ".......ggg.......", "......gggGg......", ".....ggpggGg.....", "......gggggg.....", ".....gggoggGg....", "....gcgggggpgg...", "...ggggggGgggGg..", "....gggGggggg....", "...ggpgggGoggg...", "..gggggggggggcg..", ".gggGgggcgggggGgg", "...ggggggggggg...", "........tt.......", "........tt.......", "......tttttt....."]};
+function pixG(rows,swap){
+  let o='';
+  rows.forEach((r,y)=>{let x=0;while(x<r.length){let c=r[x],e=x;while(e<r.length&&r[e]===c) e++;
+    if(swap&&swap[c]) c=swap[c];
+    if(c!=='.'&&PXPAL[c]) o+='<rect x="'+x+'" y="'+y+'" width="'+(e-x)+'" height="1" fill="'+PXPAL[c]+'"/>';x=e;}});
+  return o;
+}
+function pixSvg(w,h2,sc,cls,frames){
+  return '<svg class="px '+cls+(frames.length>1?' anim':'')+'" xmlns="http://www.w3.org/2000/svg" width="'+(w*sc)+'" height="'+(h2*sc)+'" viewBox="0 0 '+w+' '+h2+'" shape-rendering="crispEdges">'+frames.map((f,i)=>'<g class="fr f'+(i+1)+'">'+f+'</g>').join('')+'</svg>';
+}
+function pixTrain(){
+  const el=document.createElement('div');el.className='mover m-natal';el.setAttribute('aria-hidden','true');
+  const sc=4;
+  el.innerHTML='<span class="train">'+pixSvg(19,12,sc,'sleigh',[pixG(PX.sleigh)])+pixSvg(14,10,sc,'deer',[pixG(PX.deerA),pixG(PX.deerB)])+pixSvg(14,10,sc,'deer',[pixG(PX.deerA),pixG(PX.deerB)])+'</span>';
+  return el;
+}
+function pixTree(){
+  const el=document.createElement('div');el.className='pxtree';el.setAttribute('aria-hidden','true');
+  el.innerHTML=pixSvg(17,18,6,'tree',[pixG(PX.tree),pixG(PX.tree,{p:'c',c:'o',o:'p'})]);
+  return el;
+}
 function applyTheme(){
   const de=document.documentElement,th=(ui.route==='vitrine')?themeOf(draft.store.theme):null;
   if(th) de.setAttribute('data-tema',th[0]);else de.removeAttribute('data-tema');
@@ -1877,9 +1917,10 @@ function applyTheme(){
   const ch=th[7].split('|'),n=(window.innerWidth<600)?16:30;
   for(let i=0;i<n;i++){
     const e=document.createElement('i');
-    e.textContent=ch[i%ch.length];
-    const sz=10+Math.random()*16;
-    e.style.cssText='left:'+(Math.random()*100).toFixed(1)+'%;font-size:'+sz.toFixed(0)+'px;animation-duration:'+(9+Math.random()*10).toFixed(1)+'s;animation-delay:-'+(Math.random()*18).toFixed(1)+'s;--sw:'+((Math.random()*60-30)).toFixed(0)+'px;opacity:'+(.55+Math.random()*.4).toFixed(2);
+    const px=ch[0]==='PIX';
+    if(px){e.className='sq';}else e.textContent=ch[i%ch.length];
+    const sz=px?[3,4,6][i%3]:10+Math.random()*16;
+    e.style.cssText='left:'+(Math.random()*100).toFixed(1)+'%;'+(px?'width:'+sz+'px;height:'+sz+'px;':'font-size:'+sz.toFixed(0)+'px;')+'animation-duration:'+(9+Math.random()*10).toFixed(1)+'s;animation-delay:-'+(Math.random()*18).toFixed(1)+'s;--sw:'+((Math.random()*60-30)).toFixed(0)+'px;opacity:'+(.55+Math.random()*.4).toFixed(2);
     fx.append(e);
   }
   document.body.append(fx);
