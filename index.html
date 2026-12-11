@@ -254,11 +254,20 @@ html:root[data-tema="natal"]:not(.dk) #fx i{color:#fff}
 @keyframes fxg2{0%,47.33%{visibility:hidden}47.38%,99.5%{visibility:visible}100%{visibility:hidden}}
 @keyframes fxg3{0%,80.67%{visibility:hidden}80.72%,99.5%{visibility:visible}100%{visibility:hidden}}
 @media (prefers-reduced-motion: reduce){.pxscene .santa{display:none!important}.pxscene.live .gift{animation:none!important;visibility:visible}}
+.pxfire{position:absolute;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;overflow:hidden;pointer-events:none}
+.pxfire .fw{position:absolute;width:0;height:0}
+.pxfire i{position:absolute;display:block;width:4px;height:4px;left:-2px;top:-2px;opacity:0}
+.pxfire .rk{background:#fff;box-shadow:0 8px 0 #FFD84D,0 16px 0 rgba(255,216,77,.6);animation:fxrocket 4.5s steps(8,end) infinite;animation-delay:var(--d)}
+.pxfire .pt{animation:fxburst 4.5s steps(9,end) infinite;animation-delay:var(--d);width:5px;height:5px}
+@keyframes fxrocket{0%{opacity:1;transform:translateY(150px)}20%{opacity:1;transform:translateY(0)}21%,100%{opacity:0}}
+@keyframes fxburst{0%,20%{opacity:0;transform:translate(0,0)}21%{opacity:1;transform:translate(0,0)}60%{opacity:1;transform:translate(var(--dx),var(--dy))}80%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 28px))}100%{opacity:0}}
+@media (max-width:640px){.pxfire .fw.x{display:none}}
+@media (prefers-reduced-motion: reduce){.pxfire{display:none}}
 .pxtree{position:absolute;right:8px;bottom:6px;pointer-events:none}
 @media (max-width:640px){.pxtree,.pxscene{display:none}}
-.shop[data-tema="natal"] .eyebrow,.shop[data-tema="natal"] .thememsg,.shop[data-tema="pascoa"] .eyebrow,.shop[data-tema="pascoa"] .thememsg{font-family:'Press Start 2P',ui-monospace,monospace}
-.shop[data-tema="natal"] .eyebrow,.shop[data-tema="pascoa"] .eyebrow{font-size:10px;letter-spacing:.06em;border-radius:0;box-shadow:3px 3px 0 #000}
-.shop[data-tema="natal"] .thememsg,.shop[data-tema="pascoa"] .thememsg{font-size:11px;line-height:1.7;border-radius:0;border:3px solid #fff;background:rgba(0,0,0,.35);box-shadow:4px 4px 0 #000;font-weight:400;padding:10px 12px}
+.shop[data-tema="natal"] .eyebrow,.shop[data-tema="natal"] .thememsg,.shop[data-tema="pascoa"] .eyebrow,.shop[data-tema="pascoa"] .thememsg,.shop[data-tema="anonovo"] .eyebrow,.shop[data-tema="anonovo"] .thememsg{font-family:'Press Start 2P',ui-monospace,monospace}
+.shop[data-tema="natal"] .eyebrow,.shop[data-tema="pascoa"] .eyebrow,.shop[data-tema="anonovo"] .eyebrow{font-size:10px;letter-spacing:.06em;border-radius:0;box-shadow:3px 3px 0 #000}
+.shop[data-tema="natal"] .thememsg,.shop[data-tema="pascoa"] .thememsg,.shop[data-tema="anonovo"] .thememsg{font-size:11px;line-height:1.7;border-radius:0;border:3px solid #fff;background:rgba(0,0,0,.35);box-shadow:4px 4px 0 #000;font-weight:400;padding:10px 12px}
 .mover span{position:absolute;top:2px;left:0;white-space:nowrap;font-size:34px;animation:fxfly 22s linear infinite}
 .mover span i{display:inline-block;font-style:normal;animation:fxbob 1.6s ease-in-out infinite}
 .mover.m-black span{font:800 20px var(--font-display);letter-spacing:.08em;color:#FFD84D;top:10px;animation-duration:26s}
@@ -522,7 +531,7 @@ const ui={me:null,meDel:false,mvLimit:20,credQ:'',credF:'',credCli:null,cm:null,
 const tot=p=>p.vars.reduce((a,v)=>a+v.qty,0);
 const hasSizes=p=>p.vars.some(v=>v.size!=='');
 const status=p=>{if(p.st) return p.st;const t=tot(p);return t<=0?'out':(t<=p.min?'low':'ok');};
-const THEMES=[['natal','Natal','🎄','','Feliz Natal! Presentes com muito conforto.','#7A1519','#1E6B3A','PIX','fall',''],['anonovo','Ano Novo','✨','✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆 ✨ 🥂 🎆','Feliz Ano Novo! Comece o ano com o pé direito.','#0B1B3F','#1F3A8A','✨|🎊|⭐','rise',''],['pascoa','Páscoa','🐰','','Feliz Páscoa! Ofertas para adoçar o seu dia.','#4E2F1B','#7B3F98','PIXC','fall',''],['maes','Dia das Mães','🌸','🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷','Dia das Mães: presenteie quem sempre cuidou de você.','#7B2D6B','#B83280','🌸|🌺|💮','fall',''],['namorados','Dia dos Namorados','❤️','❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘','Dia dos Namorados: presentes que combinam com vocês.','#8E1B4A','#C2185B','❤️|💕|💗','rise',''],['pais','Dia dos Pais','👔','👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐','Dia dos Pais: conforto de sobra para quem merece.','#12365F','#1D5FA8','⭐|👞','fall',''],['criancas','Dia das Crianças','🎈','🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨','Dia das Crianças: pezinhos felizes e confortáveis.','#2B59C3','#E8590C','🎈|🎈|🧸','rise',''],['junina','Festa Junina','🎉','🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥','Arraiá da loja: ofertas de São João!','#8B3A0F','#C2410C','🔥|🌽|✨','rise',''],['aulas','Volta às aulas','🎒','🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚','Volta às aulas: calçados prontos para o ano todo.','#0F5C7A','#0E7490','✏️|📚|🎒','fall',''],['black','Black Friday','🖤','🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥','BLACK FRIDAY: os melhores preços do ano!','#0A0A0A','#262626','🏷️|🖤','fall','🖤 BLACK FRIDAY · MENOR PREÇO DO ANO 🖤']];
+const THEMES=[['natal','Natal','🎄','','Feliz Natal! Presentes com muito conforto.','#7A1519','#1E6B3A','PIX','fall',''],['anonovo','Ano Novo','✨','','Feliz Ano Novo! Comece o ano com o pé direito.','#0B1B3F','#1F3A8A','PIXD','rise',''],['pascoa','Páscoa','🐰','','Feliz Páscoa! Ofertas para adoçar o seu dia.','#4E2F1B','#7B3F98','PIXC','fall',''],['maes','Dia das Mães','🌸','🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷 🌸 💐 🌷','Dia das Mães: presenteie quem sempre cuidou de você.','#7B2D6B','#B83280','🌸|🌺|💮','fall',''],['namorados','Dia dos Namorados','❤️','❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘 ❤️ 💕 💘','Dia dos Namorados: presentes que combinam com vocês.','#8E1B4A','#C2185B','❤️|💕|💗','rise',''],['pais','Dia dos Pais','👔','👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐ 👔 👞 ⭐','Dia dos Pais: conforto de sobra para quem merece.','#12365F','#1D5FA8','⭐|👞','fall',''],['criancas','Dia das Crianças','🎈','🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨 🎈 🧸 🎨','Dia das Crianças: pezinhos felizes e confortáveis.','#2B59C3','#E8590C','🎈|🎈|🧸','rise',''],['junina','Festa Junina','🎉','🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥 🎉 🌽 🔥','Arraiá da loja: ofertas de São João!','#8B3A0F','#C2410C','🔥|🌽|✨','rise',''],['aulas','Volta às aulas','🎒','🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚 🎒 ✏️ 📚','Volta às aulas: calçados prontos para o ano todo.','#0F5C7A','#0E7490','✏️|📚|🎒','fall',''],['black','Black Friday','🖤','🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥 🖤 🏷️ 🔥','BLACK FRIDAY: os melhores preços do ano!','#0A0A0A','#262626','🏷️|🖤','fall','🖤 BLACK FRIDAY · MENOR PREÇO DO ANO 🖤']];
 const themeOf=k=>THEMES.find(t=>t[0]===k)||null;
 const eff=p=>(p.promo&&p.promo<p.price)?p.promo:p.price;
 const onSale=p=>!!(p.promo&&p.promo<p.price);
@@ -1022,7 +1031,8 @@ function viewShop(){
     h('div',{class:'hero'},
       th&&th[3]?h('div',{class:'deco','aria-hidden':'true'},th[3]):null,
       th&&th[9]&&st.themeFx!==false?(th[9]==='PIX'?pixTrain():th[9]==='PIXB'?pixHopper():h('div',{class:'mover m-'+th[0],'aria-hidden':'true'},h('span',{},h('i',{},th[9])))):null,
-      th&&th[0]==='natal'?pixScene(st.themeFx!==false):(th&&th[0]==='pascoa'?pixBunny():null),
+      th&&th[0]==='anonovo'&&st.themeFx!==false?pixFire():null,
+      th&&th[0]==='natal'?pixScene(st.themeFx!==false):(th&&th[0]==='pascoa'?pixBunny():(th&&th[0]==='anonovo'?pixNumber(String((new Date().getMonth()>=6)?new Date().getFullYear()+1:new Date().getFullYear())):null)),
       h('div',{class:'hero-in'},
         h('p',{class:'eyebrow'},th?th[2]+' '+th[1]:'Vitrine online'),
         h('h1',{},st.name||'Nossa loja'),
@@ -1941,6 +1951,31 @@ function pixScene(live){
     +'<div class="santa"><div class="sb">'+pixSvg(12,14,5,'sc',[pixG(PX.santaC)])+pixSvg(12,14,5,'se',[pixG(PX.santaE)])+'</div></div>';
   return el;
 }
+const DIG={'0':['111','101','101','101','111'],'1':['010','110','010','010','111'],'2':['111','001','111','100','111'],'3':['111','001','111','001','111'],'4':['101','101','111','001','001'],'5':['111','100','111','001','111'],'6':['111','100','111','101','111'],'7':['111','001','001','001','001'],'8':['111','101','111','101','111'],'9':['111','101','111','001','111']};
+function pixNumber(txt){
+  const rows=['','','','',''];
+  Array.from(txt).forEach((d,i)=>{DIG[d].forEach((r,y)=>{rows[y]+=(i?'.':'')+r.replace(/1/g,'y').replace(/0/g,'.');});});
+  const swap={y:'w'};
+  const el=document.createElement('div');el.className='pxtree pxnum';el.setAttribute('aria-hidden','true');
+  el.innerHTML=pixSvg(rows[0].length,5,8,'num',[pixG(rows),pixG(rows,swap)]);
+  return el;
+}
+function pixFire(){
+  const el=document.createElement('div');el.className='pxfire';el.setAttribute('aria-hidden','true');
+  const B=[[12,26,'#FFD84D','#FFFFFF',0],[34,14,'#FF5CA8','#FFD6E0',1.3],[58,30,'#4FC3F7','#FFFFFF',2.4],[78,16,'#FFB84D','#FFD84D',0.7],[92,34,'#B388FF','#FFFFFF',3.2],[46,40,'#7CFFB2','#FFFFFF',3.8]];
+  let h='';
+  B.forEach((b,bi)=>{
+    h+='<div class="fw'+(bi>3?' x':'')+'" style="left:'+b[0]+'%;top:'+b[1]+'%;--d:-'+b[4]+'s"><i class="rk"></i>';
+    for(let k=0;k<16;k++){
+      const a=k/16*Math.PI*2,r=(k%2?46:70);
+      const dx=Math.round(Math.cos(a)*r/4)*4,dy=Math.round(Math.sin(a)*r/4)*4;
+      h+='<i class="pt" style="--dx:'+dx+'px;--dy:'+dy+'px;background:'+(k%2?b[3]:b[2])+'"></i>';
+    }
+    h+='</div>';
+  });
+  el.innerHTML=h;
+  return el;
+}
 function pixTree(){
   const el=document.createElement('div');el.className='pxtree';el.setAttribute('aria-hidden','true');
   el.innerHTML=pixSvg(17,18,6,'tree',[pixG(PX.tree),pixG(PX.tree,{p:'c',c:'o',o:'p'})]);
@@ -1959,8 +1994,8 @@ function applyTheme(){
   const ch=th[7].split('|'),n=(window.innerWidth<600)?16:30;
   for(let i=0;i<n;i++){
     const e=document.createElement('i');
-    const px=ch[0]==='PIX'||ch[0]==='PIXC';
-    if(px){e.className='sq';if(ch[0]==='PIXC') e.style.background=['#FFD6E0','#FFF27A','#B8E0FF','#C9B3F5','#B5EAD7'][i%5];}else e.textContent=ch[i%ch.length];
+    const px=ch[0]==='PIX'||ch[0]==='PIXC'||ch[0]==='PIXD';
+    if(px){e.className='sq';if(ch[0]==='PIXC') e.style.background=['#FFD6E0','#FFF27A','#B8E0FF','#C9B3F5','#B5EAD7'][i%5];if(ch[0]==='PIXD') e.style.background=['#FFD84D','#FFFFFF','#FF5CA8','#4FC3F7','#FFB84D'][i%5];}else e.textContent=ch[i%ch.length];
     const sz=px?[3,4,6][i%3]:10+Math.random()*16;
     e.style.cssText='left:'+(Math.random()*100).toFixed(1)+'%;'+(px?'width:'+sz+'px;height:'+sz+'px;':'font-size:'+sz.toFixed(0)+'px;')+'animation-duration:'+(9+Math.random()*10).toFixed(1)+'s;animation-delay:-'+(Math.random()*18).toFixed(1)+'s;--sw:'+((Math.random()*60-30)).toFixed(0)+'px;opacity:'+(.55+Math.random()*.4).toFixed(2);
     fx.append(e);
