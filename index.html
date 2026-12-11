@@ -280,6 +280,7 @@ html:root[data-tema="natal"]:not(.dk) #fx i{color:#fff}
 .scanov{position:fixed;inset:0;z-index:100;background:#000d;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:16px}
 .scanov video{width:min(520px,100%);border-radius:14px;background:#000}.scanmsg{color:#fff;text-align:center}
 #printarea{display:none}
+#printarea table.pt{width:100%;border-collapse:collapse;font-size:12px}#printarea table.pt th,#printarea table.pt td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}#printarea .ps{display:inline-block;margin:1px 8px 1px 0;white-space:nowrap}
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important;color:#000;background:#fff;font:14px Arial,sans-serif}
 .labsheet{display:flex;flex-wrap:wrap;gap:0}.lab{width:62mm;height:34mm;box-sizing:border-box;padding:2mm 3mm;border:1px dashed #999;overflow:hidden;page-break-inside:avoid;display:flex;flex-direction:column;gap:.4mm}
 .lab .ls{font-size:7pt;color:#333}.lab .ln{font:700 9.5pt Arial;line-height:1.1;max-height:2.3em;overflow:hidden}.lab .lp{font:700 13pt Arial}.lab .lp s{font:400 8pt Arial}
@@ -287,6 +288,15 @@ html:root[data-tema="natal"]:not(.dk) #fx i{color:#fff}
 .bulkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:var(--ok-bg);border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin-bottom:10px}
 .selcell{width:34px;text-align:center}.selcell input{width:18px;height:18px}
 .btn.salebtn{border-color:var(--bad);color:var(--bad)}
+.stk-cat{font:700 18px var(--font-display);margin:22px 0 8px}
+.stk-row{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.stk-h{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.stk-tot{display:flex;gap:6px;align-items:center}.stk-tot strong{font:700 20px var(--font-display)}
+.sizes-grid{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.sz{min-width:54px;border:1px solid var(--line);border-radius:10px;padding:5px 8px;text-align:center;background:var(--surface-2);display:grid;gap:1px}
+.sz .n{font-size:12px;color:var(--muted)}.sz b{font:700 18px var(--font-display)}
+.sz.z{background:var(--bad-bg);border-color:transparent}.sz.z b,.sz.z .n{color:var(--bad)}
+.sz.l{background:var(--warn-bg);border-color:transparent}.sz.l b,.sz.l .n{color:var(--warn)}
 .promo-tag{color:var(--warn);font-weight:600;font-size:12px}
 .ribbon{position:absolute;z-index:2;top:10px;left:10px;background:var(--ink,#1c1c1c);color:#fff;font:700 12px var(--font-display);padding:4px 9px;border-radius:99px;letter-spacing:.02em}
 .ribbon.sale{background:var(--bad)}
@@ -466,7 +476,7 @@ a.btn.primary{color:var(--brand-ink)}
 'use strict';
 const $=(s,r)=>(r||document).querySelector(s);
 const clone=o=>JSON.parse(JSON.stringify(o));
-const ROUTES=['vitrine','painel','produtos','movimentar','relatorios','crediario','loja','equipe'];
+const ROUTES=['vitrine','painel','produtos','estoque','movimentar','relatorios','crediario','loja','equipe'];
 
 const BRL=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const NUM=new Intl.NumberFormat('pt-BR');
@@ -671,7 +681,7 @@ function topbar(){
       ui.canEdit?h('nav',{class:'seg-group','aria-label':'Áreas'},navLink('vitrine','Vitrine',!adm),navLink('painel','Painel',adm)):null,
       ui.canEdit?h('button',{class:'btn sm ghost',type:'button',onclick:logout},ui.confirmOut?'Sair sem publicar?':'Sair'):topWa()),
     adm?h('div',{class:'wrap'},h('nav',{class:'subnav','aria-label':'Painel'},
-      tab('painel','Resumo',need||null),tab('produtos','Produtos'),tab('movimentar','Movimentar'),tab('relatorios','Relatórios'),tab('crediario','Crediário',credLateCount()||null),tab('loja','Loja'),ui.owner?tab('equipe','Equipe'):null)):null);
+      tab('painel','Resumo',need||null),tab('produtos','Produtos'),tab('estoque','Estoque'),tab('movimentar','Movimentar'),tab('relatorios','Relatórios'),tab('crediario','Crediário',credLateCount()||null),tab('loja','Loja'),ui.owner?tab('equipe','Equipe'):null)):null);
 }
 function banner(){
   if(!ui.canEdit||ui.route==='vitrine'||!draft.products.some(p=>p.ex)) return null;
@@ -1375,6 +1385,64 @@ function printLabels(){
   printHtml('<div class="labsheet">'+out.join('')+'</div>');
 }
 
+/* ---------- painel: estoque por numeração ---------- */
+function viewStock(){
+  ui.sk=ui.sk||{q:'',cat:'',g:'',brand:'',st:''};
+  const k=ui.sk;
+  const cats=[...new Set(draft.products.map(p=>p.category))].sort(catCmp);
+  const brands=[...new Set(draft.products.map(p=>(p.brand||'').trim()).filter(Boolean))].sort((a,b)=>collator.compare(a,b));
+  const body=h('div',{class:'stk'});
+  const sum=h('p',{class:'muted small',role:'status'});
+  let curList=[];
+  const pass=p=>{
+    if(k.cat&&p.category!==k.cat) return false;
+    if(k.g&&p.gender!==k.g) return false;
+    if(k.brand&&(p.brand||'').trim()!==k.brand) return false;
+    const t=tot(p);
+    if(k.st==='in'&&t<=0) return false;
+    if(k.st==='out'&&!(t<=0||p.vars.some(v=>v.size&&v.qty<=0))) return false;
+    const q=norm(k.q);
+    return !q||norm(p.name+' '+(p.brand||'')+' '+(p.color||'')+' '+p.sku+' '+p.category).indexOf(q)>=0;
+  };
+  function cellEl(v,p){
+    const c=v.qty<=0?'z':(v.qty===1?'l':'o');
+    return h('div',{class:'sz '+c,title:(v.size?'Tam. '+v.size:'Estoque')+': '+v.qty+' un'},h('span',{class:'n'},v.size||'Un.'),h('b',{},NUM.format(v.qty)));
+  }
+  function prodEl(p){
+    const vs=[...p.vars].sort(sizeCmp);
+    return h('div',{class:'stk-row'},
+      h('div',{class:'stk-h'},
+        h('div',{class:'grow'},h('div',{class:'pname'},(p.brand?p.brand+' · ':'')+p.name),h('div',{class:'mono'},[p.sku,GENDER[p.gender],colorList(p).join('/')||null].filter(Boolean).join(' · '))),
+        h('div',{class:'stk-tot'},h('strong',{},NUM.format(tot(p))),h('span',{class:'muted'},' un'),h('span',{class:'pill '+status(p)},STATUS_LABEL[status(p)])),
+        h('button',{class:'btn sm',type:'button',onclick:()=>{ui.mv.pid=p.id;ui.mv.vid='';go('movimentar');}},icon('sliders',16),'Movimentar')),
+      h('div',{class:'sizes-grid'},vs.map(v=>cellEl(v,p))));
+  }
+  function paint(){
+    curList=draft.products.filter(pass).sort((a,b)=>catCmp(a.category,b.category)||collator.compare(a.name,b.name));
+    const kids=[];let last=null;
+    curList.forEach(p=>{if(p.category!==last){last=p.category;const ps=curList.filter(x=>x.category===last);kids.push(h('h2',{class:'stk-cat'},last,h('span',{class:'muted'},' · '+ps.length+(ps.length===1?' modelo':' modelos')+' · '+NUM.format(ps.reduce((a,x)=>a+tot(x),0))+' un')));}kids.push(prodEl(p));});
+    body.replaceChildren(...(kids.length?kids:[h('p',{class:'muted',style:'margin-top:14px'},draft.products.length?'Nenhum produto com esses filtros.':'Nenhum produto cadastrado ainda.')]));
+    sum.textContent=curList.length+' modelos · '+NUM.format(curList.reduce((a,x)=>a+tot(x),0))+' unidades no total';
+  }
+  const q=h('input',{class:'input',type:'search',id:'sk-q',placeholder:'Buscar por nome, marca ou código',value:k.q,autocomplete:'off','aria-label':'Buscar produto',oninput:()=>{k.q=q.value;paint();}});
+  const sel=(id,label,val,opts,cb)=>{const e=h('select',{class:'input',id:id,'aria-label':label,onchange:()=>{cb(e.value);paint();}},...opts.map(o=>h('option',{value:o[0]},o[1])));e.value=val;return e;};
+  const printIt=()=>{
+    const rows=curList.map(p=>'<tr><td><b>'+escP((p.brand?p.brand+' ':'')+p.name)+'</b><br><small>'+escP(p.sku)+' · '+escP(GENDER[p.gender])+(p.color?' · '+escP(colorList(p).join('/')):'')+'</small></td><td>'
+      +[...p.vars].sort(sizeCmp).map(v=>'<span class="ps">'+escP(v.size||'Un.')+': <b>'+v.qty+'</b></span>').join(' ')+'</td><td style="text-align:right"><b>'+tot(p)+'</b></td></tr>').join('');
+    printHtml('<h2>Estoque por numeração - '+escP(draft.store.name||'Loja')+' - '+fmtDate(todayStr())+'</h2><table class="pt"><thead><tr><th>Produto</th><th>Numeração: quantidade</th><th>Total</th></tr></thead><tbody>'+rows+'</tbody></table>');
+  };
+  paint();
+  return h('div',{},
+    h('div',{class:'page-h'},h('h1',{},'Estoque'),
+      h('button',{class:'btn',type:'button',onclick:printIt},icon('print',18),'Imprimir')),
+    h('p',{class:'muted',style:'margin:-8px 0 12px'},'Quantidade de cada numeração de cada produto. Vermelho: zerado. Amarelo: só 1 par.'),
+    h('div',{class:'toolbar'},h('div',{class:'searchbox'},icon('search',18),q),
+      sel('sk-cat','Categoria',k.cat,[['','Todas as categorias'],...cats.map(c=>[c,c])],v=>{k.cat=v;}),
+      sel('sk-g','Seção',k.g,[['','Todas as seções'],...GORDER.map(g=>[g,GENDER[g]])],v=>{k.g=v;}),
+      brands.length?sel('sk-brand','Marca',k.brand,[['','Todas as marcas'],...brands.map(b=>[b,b])],v=>{k.brand=v;}):null,
+      sel('sk-st','Situação',k.st,[['','Todos'],['in','Só com estoque'],['out','Esgotados ou com numeração zerada']],v=>{k.st=v;})),
+    sum,body);
+}
 /* ---------- painel: produtos ---------- */
 function viewProducts(){
   const cats=[...new Set(draft.products.map(p=>p.category))].sort(catCmp);
@@ -2703,7 +2771,7 @@ function render(){
   else if(!ui.authReady) body=h('p',{class:'muted pad'},'Verificando acesso…');
   else if(!ui.session) body=ui.signup?viewSignup():viewLogin();
   else if(!ui.canEdit) body=viewNoAccess();
-  else body=({painel:viewDash,produtos:viewProducts,movimentar:viewMove,relatorios:viewReports,crediario:viewCred,loja:viewStore,equipe:viewTeam})[ui.route]();
+  else body=({painel:viewDash,produtos:viewProducts,estoque:viewStock,movimentar:viewMove,relatorios:viewReports,crediario:viewCred,loja:viewStore,equipe:viewTeam})[ui.route]();
   $('#app').replaceChildren(...[topbar(),h('main',{class:'wrap main'},banner(),body),footer(),savebar(),modalProduct(),credModal(),moveModal(),cartFab(),cartModal()].filter(Boolean));
   try{document.title=(draft.store.name||'Loja')+(ui.canEdit&&ui.route!=='vitrine'?' · Painel':'');}catch(e){}
   try{const lg=draft.store.logo;let l=document.querySelector('link[rel="icon"]');if(lg){if(!l){l=document.createElement('link');l.rel='icon';document.head.append(l);}if(l.getAttribute('href')!==lg) l.setAttribute('href',lg);}else if(l&&l.dataset.auto){l.remove();}if(l&&lg) l.dataset.auto='1';}catch(e){}
