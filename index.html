@@ -147,6 +147,11 @@ html,body{overflow-x:clip}
 .dtag{display:inline-block;font-size:12px;font-weight:600;background:var(--surface-2);border-radius:6px;padding:2px 8px}
 .card-foot{margin-top:auto;padding-top:8px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .brandtag{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--brand);margin:0}
+.chip.late.on{background:var(--bad);border-color:transparent;color:#fff}
+.chip.late:not(.on){color:var(--bad)}
+.credtabs{margin-bottom:2px}
+.credbanner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--brand-soft);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 16px;text-decoration:none}
+.credbanner .go{margin-left:auto;font-weight:600;color:var(--brand)}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .pricetag{position:relative;background:var(--tag);color:var(--tag-ink);font:700 17px var(--font-display);padding:4px 10px 4px 19px;
   clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -879,6 +884,16 @@ function movesTable(list,editable){
       editable?h('td',{class:'acts'},mvVar(draft,m)?h('button',{class:'btn sm',type:'button',onclick:()=>{ui.me=m.id;ui.meDel=false;render();}},icon('edit',16),'Editar'):null):null)):
       h('tr',{},h('td',{colspan:editable?7:6,class:'empty-cell'},'Nenhuma movimentação registrada ainda.')))));
 }
+function credDashNote(){
+  if(!ui.canEdit) return null;
+  const rs=credAlerts(credAll());
+  if(!rs.length) return null;
+  const n=k=>rs.filter(r=>r.a.kind===k).length,parts=[];
+  if(n('late')) parts.push(n('late')+(n('late')===1?' cliente atrasado':' clientes atrasados'));
+  if(n('today')) parts.push(n('today')+(n('today')===1?' vence hoje':' vencem hoje'));
+  if(n('d3')) parts.push(n('d3')+(n('d3')===1?' vence em 3 dias':' vencem em 3 dias'));
+  return h('a',{class:'credbanner',href:'#crediario',onclick:e=>{e.preventDefault();go('crediario');}},icon('chat',18),h('span',{},h('strong',{},'Crediário: '),parts.join(' · ')),h('span',{class:'go'},'Ver avisos →'));
+}
 function viewDash(){
   const P=draft.products;
   const units=P.reduce((a,p)=>a+tot(p),0);
@@ -923,6 +938,7 @@ function viewDash(){
 
   return h('div',{},
     h('div',{class:'page-h'},h('h1',{},'Resumo do estoque')),
+    credDashNote(),
     h('dl',{class:'kpis'},
       kpi('Modelos cadastrados',NUM.format(P.length)),
       kpi('Unidades em estoque',NUM.format(units)),
@@ -1626,17 +1642,49 @@ function credCalc(c){
   const rows=es.map(e=>{run+=e.type==='sale'?e.amt:-e.amt;return {e:e,after:run};});
   return {c:c,es:es,sold:sold,paid:paid,bal:bal,parcels:ps,overdue:overdue,since:late.length?late[0].due:null,next:next,status:status,rows:rows};
 }
+const CRED_EMPTY={late:'Nenhum cliente em atraso.',ok:'Nenhum cliente em dia com saldo a pagar.',paid:'Nenhum cliente quitado ainda.'};
 const CRED_LABEL={ok:'Em dia',late:'Em atraso',paid:'Quitado',new:'Sem compras'};
 const CRED_PILL={ok:'ok',late:'out',paid:'adj',new:'adj'};
 const credAll=()=>credData().clients.map(credCalc);
 const credLateCount=()=>credAll().filter(x=>x.status==='late').length;
-function credWa(x){
+const addDaysStr=(s,n)=>{const q=s.split('-').map(Number);return fmtISO(new Date(q[0],q[1]-1,q[2]+n));};
+const daysBetween=(a,b)=>Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5);
+const ALERT_LABEL={late:'Atrasada',today:'Vence hoje',d3:'Vence em 3 dias'};
+const ALERT_PILL={late:'out',today:'low',d3:'adj'};
+/* o aviso do dia de um cliente: atraso > vence hoje > vence em 3 dias */
+function credAlert(x){
+  const t=todayStr();
+  if(x.overdue>0) return {kind:'late',amt:x.overdue,due:x.since,days:Math.max(1,daysBetween(x.since,t))};
+  const hoje=x.parcels.find(q=>q.open>0&&q.due===t);
+  if(hoje) return {kind:'today',amt:hoje.open,due:t};
+  const d3=addDaysStr(t,3),p3=x.parcels.find(q=>q.open>0&&q.due===d3);
+  if(p3) return {kind:'d3',amt:p3.open,due:d3};
+  return null;
+}
+function credMsg(x,a){
+  const nome=x.c.name.trim().split(/\s+/)[0],loja=draft.store.name||'nossa loja';
+  const head='Olá, '+nome+', tudo bem? Aqui é da '+loja+'.';
+  const ign=' Se você já realizou o pagamento, por favor desconsidere esta mensagem.';
+  const fim=' Qualquer dúvida, estamos à disposição!';
+  if(!a){
+    return head+' Passando para lembrar do seu crediário: saldo em aberto de '+money(x.bal)
+      +(x.next?', com próximo vencimento em '+fmtDate(x.next.due):'')+'.'+fim;
+  }
+  if(a.kind==='d3') return head+' Passando para lembrar, com todo carinho, que a parcela de '+money(a.amt)+' do seu crediário vence em 3 dias, no dia '+fmtDate(a.due)+'.'+ign+fim;
+  if(a.kind==='today') return head+' Passando para lembrar que a parcela de '+money(a.amt)+' do seu crediário vence hoje, dia '+fmtDate(a.due)+'.'+ign+fim;
+  return head+' Identificamos que há parcela do seu crediário em atraso desde '+fmtDate(a.due)+' ('+a.days+(a.days===1?' dia':' dias')+'), totalizando '+money(a.amt)+' vencidos. Poderia nos informar quando consegue regularizar?'+ign+' Estamos à disposição para ajudar no que for preciso. Obrigado!';
+}
+function credWa(x,a){
   const w=String(x.c.phone||'').replace(/\D/g,'');if(!w) return null;
   const num=w.length<=11?'55'+w:w;
-  const txt='Olá, '+x.c.name.split(' ')[0]+'! Aqui é da '+(draft.store.name||'loja')+'. Passando para lembrar do seu crediário: saldo em aberto de '+money(x.bal)
-    +(x.overdue>0?', sendo '+money(x.overdue)+' vencido desde '+fmtDate(x.since):(x.next?', próximo vencimento em '+fmtDate(x.next.due):''))+'. Qualquer dúvida, é só chamar!';
-  return 'https://wa.me/'+num+'?text='+encodeURIComponent(txt);
+  return 'https://wa.me/'+num+'?text='+encodeURIComponent(credMsg(x,a===undefined?credAlert(x):a));
 }
+/* registra que o aviso do dia foi enviado (só para você não esquecer / não repetir) */
+function credMarkSent(cid,kind){
+  setTimeout(()=>change(d=>{const c=ensureCred(d).clients.find(z=>z.id===cid);if(c) c.sent={kind:kind,day:todayStr()};}),400);
+}
+const credSentToday=(c,kind)=>!!(c.sent&&c.sent.day===todayStr()&&c.sent.kind===kind);
+const credAlerts=all=>all.map(x=>({x:x,a:credAlert(x)})).filter(r=>r.a).sort((p,q)=>['late','today','d3'].indexOf(p.a.kind)-['late','today','d3'].indexOf(q.a.kind)||q.a.amt-p.a.amt||collator.compare(p.x.c.name,q.x.c.name));
 function credBack(){ui.credCli=null;ui.delE=null;render();}
 function viewCred(){
   const all=credAll();
@@ -1644,18 +1692,34 @@ function viewCred(){
   if(ui.credCli&&!cli) ui.credCli=null;
   return cli?viewCredClient(cli):viewCredList(all);
 }
+function credAlertPanel(all){
+  const rs=credAlerts(all);
+  const cnt=k=>rs.filter(r=>r.a.kind===k).length;
+  return h('section',{class:'panel alerts',style:'margin-top:16px'},
+    h('h2',{},'Avisos de hoje'),
+    h('p',{class:'sub'},'Atrasadas, parcelas que vencem hoje e as que vencem em 3 dias. Toque no botão e o WhatsApp do cliente abre com a mensagem pronta.'),
+    rs.length?h('ul',{class:'rows'},rs.map(r=>{
+      const wa=credWa(r.x,r.a),sent=credSentToday(r.x.c,r.a.kind);
+      const when=r.a.kind==='late'?'desde '+fmtDate(r.a.due)+' · '+r.a.days+(r.a.days===1?' dia':' dias'):(r.a.kind==='today'?'hoje, '+fmtDate(r.a.due):fmtDate(r.a.due));
+      return h('li',{class:'row'},
+        h('div',{class:'grow'},h('p',{class:'nm'},r.x.c.name),h('p',{class:'muted small'},money(r.a.amt)+' · '+when)),
+        h('span',{class:'pill '+ALERT_PILL[r.a.kind]},ALERT_LABEL[r.a.kind]),
+        wa?h('a',{class:'btn sm'+(sent?'':' primary'),href:wa,target:'_blank',rel:'noopener',onclick:()=>credMarkSent(r.x.c.id,r.a.kind)},icon('chat',16),sent?'Enviar de novo':(r.a.kind==='late'?'Cobrar':'Lembrar')):h('span',{class:'muted small'},'Sem telefone'),
+        sent?h('span',{class:'muted small'},'Enviado hoje'):null);
+    })):h('p',{class:'muted',style:'margin-top:10px'},'Nenhum aviso para hoje: não há parcelas atrasadas nem vencendo hoje ou em 3 dias.'));
+}
 function viewCredList(all){
   const toReceive=all.reduce((a,x)=>a+Math.max(0,x.bal),0);
   const overdue=all.reduce((a,x)=>a+x.overdue,0),nLate=all.filter(x=>x.status==='late').length;
   const mon=todayStr().slice(0,7);
   const recMonth=credData().entries.filter(e=>e.type==='pay'&&String(e.d).slice(0,7)===mon).reduce((a,e)=>a+e.amt,0);
   const tbody=h('tbody');
+  const tabEls=[];
+  if(['','late','ok','paid'].indexOf(ui.credF)<0) ui.credF='';
   function paintRows(){
     const q=norm(ui.credQ);
     const list=all.filter(x=>{
-      if(ui.credF==='late'&&x.status!=='late') return false;
-      if(ui.credF==='bal'&&x.bal<=0) return false;
-      if(ui.credF==='paid'&&x.status!=='paid') return false;
+      if(ui.credF&&x.status!==ui.credF) return false;
       return !q||norm(x.c.name+' '+(x.c.phone||'')).indexOf(q)>=0;
     }).sort((a,b)=>(b.status==='late')-(a.status==='late')||b.overdue-a.overdue||b.bal-a.bal||collator.compare(a.c.name,b.c.name));
     tbody.replaceChildren(...(list.length?list.map(x=>h('tr',{},
@@ -1664,12 +1728,14 @@ function viewCredList(all){
       h('td',{},h('span',{class:'pill '+CRED_PILL[x.status]},CRED_LABEL[x.status])),
       h('td',{class:'muted'},x.status==='late'?money(x.overdue)+' vencido desde '+fmtDate(x.since):(x.next&&x.bal>0?'Próximo: '+fmtDate(x.next.due)+' · '+money(x.next.open):'—')),
       h('td',{class:'acts'},h('button',{class:'btn sm',type:'button',onclick:()=>{ui.credCli=x.c.id;ui.delE=null;window.scrollTo(0,0);render();}},'Abrir')))):
-      [h('tr',{},h('td',{colspan:5,class:'empty-cell'},all.length?'Nenhum cliente com esses filtros.':'Nenhum cliente no crediário. Use “Novo cliente” para começar.'))]));
+      [h('tr',{},h('td',{colspan:5,class:'empty-cell'},!all.length?'Nenhum cliente no crediário. Use “Novo cliente” para começar.':(q?'Nenhum cliente com essa busca.':CRED_EMPTY[ui.credF]||'Nenhum cliente.')))]));
+    tabEls.forEach(e=>{const on=ui.credF===e[0];e[1].classList.toggle('on',on);e[1].setAttribute('aria-pressed',on?'true':'false');});
   }
+  const okList=all.filter(x=>x.status==='ok'),nOk=okList.length,okSum=okList.reduce((a,x)=>a+Math.max(0,x.bal),0);
   const search=h('input',{class:'input',type:'search',id:'cr-q',placeholder:'Buscar cliente',value:ui.credQ,autocomplete:'off','aria-label':'Buscar cliente',oninput:()=>{ui.credQ=search.value;paintRows();}});
-  const sel=h('select',{class:'input','aria-label':'Filtrar',onchange:()=>{ui.credF=sel.value;paintRows();}},
-    h('option',{value:''},'Todos os clientes'),h('option',{value:'late'},'Em atraso'),h('option',{value:'bal'},'Com saldo a pagar'),h('option',{value:'paid'},'Quitados'));
-  sel.value=ui.credF;
+  const tabs=h('div',{class:'chips credtabs',role:'group','aria-label':'Situação dos clientes'},
+    [['','Todos',all.length],['late','Atrasados',all.filter(x=>x.status==='late').length],['ok','Em dia',all.filter(x=>x.status==='ok').length],['paid','Quitados',all.filter(x=>x.status==='paid').length]]
+      .map(t=>{const el=h('button',{type:'button',class:'chip'+(t[0]==='late'?' late':''),onclick:()=>{ui.credF=t[0];paintRows();}},t[1],h('span',{class:'n'},t[2]));tabEls.push([t[0],el]);return el;}));
   paintRows();
   return h('div',{},
     h('div',{class:'page-h'},h('h1',{},'Crediário'),
@@ -1678,14 +1744,16 @@ function viewCredList(all){
     h('dl',{class:'kpis'},
       h('div',{class:'kpi'},h('dt',{},'Total a receber'),h('dd',{},money(toReceive))),
       h('div',{class:'kpi '+(nLate?'warn':'')},h('dt',{},'Em atraso'),h('dd',{},money(overdue)),h('p',{class:'sub'},nLate?nLate+(nLate===1?' cliente':' clientes'):'nenhum cliente')),
-      h('div',{class:'kpi'},h('dt',{},'Clientes com saldo'),h('dd',{},NUM.format(all.filter(x=>x.bal>0).length))),
+      h('div',{class:'kpi'},h('dt',{},'Em dia'),h('dd',{},money(okSum)),h('p',{class:'sub'},nOk?nOk+(nOk===1?' cliente':' clientes'):'nenhum cliente')),
       h('div',{class:'kpi'},h('dt',{},'Recebido neste mês'),h('dd',{},money(recMonth)))),
-    h('div',{class:'toolbar',style:'margin-top:18px'},h('div',{class:'searchbox'},icon('search',18),search),sel),
+    credAlertPanel(all),
+    h('div',{class:'toolbar',style:'margin-top:18px'},tabs,h('div',{class:'searchbox'},icon('search',18),search)),
     h('div',{class:'tablewrap'},h('table',{},
       h('thead',{},h('tr',{},h('th',{},'Cliente'),h('th',{class:'num'},'Saldo'),h('th',{},'Situação'),h('th',{},'Vencimento'),h('th',{},h('span',{class:'sr'},'Ações')))),tbody)));
 }
 function viewCredClient(x){
-  const c=x.c,wa=x.bal>0?credWa(x):null;
+  const c=x.c,alert=x.bal>0?credAlert(x):null,wa=x.bal>0?credWa(x,alert):null;
+  const waLabel=!alert||alert.kind==='late'?'Cobrar no WhatsApp':(alert.kind==='today'?'Lembrar: vence hoje':'Lembrar: vence em 3 dias');
   const t=todayStr();
   const parc=x.parcels;
   const pstat=p=>p.open<=0?['Paga','ok']:(p.due<t?['Atrasada','out']:(p.paid>0?['Parcial','low']:['A vencer','adj']));
@@ -1703,7 +1771,7 @@ function viewCredClient(x){
       h('div',{class:'btns'},
         h('button',{class:'btn primary',type:'button',onclick:()=>{ui.cm={kind:'sale',cid:c.id};render();}},icon('plus',18),'Lançar venda'),
         h('button',{class:'btn',type:'button',onclick:()=>{ui.cm={kind:'pay',cid:c.id};render();}},icon('down',18),'Registrar pagamento'),
-        wa?h('a',{class:'btn',href:wa,target:'_blank',rel:'noopener'},icon('chat',18),'Cobrar no WhatsApp'):null,
+        wa?h('a',{class:'btn',href:wa,target:'_blank',rel:'noopener',onclick:alert?()=>credMarkSent(c.id,alert.kind):null},icon('chat',18),waLabel):null,
         h('button',{class:'btn ghost',type:'button',onclick:()=>{ui.cm={kind:'cli',cid:c.id};render();}},icon('edit',16),'Editar cliente'))),
     h('dl',{class:'kpis'},
       h('div',{class:'kpi'},h('dt',{},'Total comprado'),h('dd',{},money(x.sold))),
