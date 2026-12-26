@@ -2535,6 +2535,10 @@ const CRED_EMPTY={late:'Nenhum cliente em atraso.',ok:'Nenhum cliente em dia com
 const CRED_LABEL={ok:'Em dia',late:'Em atraso',paid:'Quitado',new:'Sem compras'};
 const CRED_PILL={ok:'ok',late:'out',paid:'adj',new:'adj'};
 const credAll=()=>credData().clients.map(credCalc);
+const credById=id=>credData().clients.find(z=>z.id===id)||null;
+const credParent=c=>c&&c.parent?credById(c.parent):null;
+const credKids=id=>credData().clients.filter(z=>z.parent===id);
+const credPhone=c=>String((c&&c.phone)||(credParent(c)||{}).phone||'');
 const credLateCount=()=>credAll().filter(x=>x.status==='late').length;
 const addDaysStr=(s,n)=>{const q=s.split('-').map(Number);return fmtISO(new Date(q[0],q[1]-1,q[2]+n));};
 const daysBetween=(a,b)=>Math.round((Date.parse(b+'T12:00:00')-Date.parse(a+'T12:00:00'))/864e5);
@@ -2553,8 +2557,9 @@ function credAlert(x){
   return null;
 }
 function credMsg(x,a){
-  const nome=x.c.name.trim().split(/\s+/)[0],loja=draft.store.name||'nossa loja';
-  const head='Olá, '+nome+', tudo bem? Aqui é da '+loja+'.';
+  const via=credParent(x.c)&&!x.c.phone?credParent(x.c):null;
+  const nome=(via||x.c).name.trim().split(/\s+/)[0],loja=draft.store.name||'nossa loja';
+  const head='Olá, '+nome+', tudo bem? Aqui é da '+loja+'.'+(via?' Este aviso é sobre o crediário de '+x.c.name.trim()+', que está no seu nome.':'');
   const ign=' Se você já realizou o pagamento, por favor desconsidere esta mensagem.';
   const fim=' Qualquer dúvida, estamos à disposição!';
   if(!a){
@@ -2566,7 +2571,7 @@ function credMsg(x,a){
   return head+' Identificamos que há parcela do seu crediário em atraso desde '+fmtDate(a.due)+' ('+a.days+(a.days===1?' dia':' dias')+'), totalizando '+money(a.amt)+' vencidos. Poderia nos informar quando consegue regularizar?'+ign+' Estamos à disposição para ajudar no que for preciso. Obrigado!';
 }
 function credWaTo(x,text){
-  const w=String(x.c.phone||'').replace(/\D/g,'');if(!w) return null;
+  const w=credPhone(x.c).replace(/\D/g,'');if(!w) return null;
   return 'https://wa.me/'+(w.length<=11?'55'+w:w)+'?text='+encodeURIComponent(text);
 }
 function credReceiptMsg(x,r){
@@ -2584,7 +2589,7 @@ function credStatementMsg(x){
     +(P.length?'\n\nParcelas em aberto:\n'+P.join('\n'):'')+'\n\nQualquer dúvida, é só chamar!';
 }
 function credWa(x,a){
-  const w=String(x.c.phone||'').replace(/\D/g,'');if(!w) return null;
+  const w=credPhone(x.c).replace(/\D/g,'');if(!w) return null;
   const num=w.length<=11?'55'+w:w;
   return 'https://wa.me/'+num+'?text='+encodeURIComponent(credMsg(x,a===undefined?credAlert(x):a));
 }
@@ -2593,7 +2598,7 @@ function credMarkSent(cid,kind){
   setTimeout(()=>change(d=>{const c=ensureCred(d).clients.find(z=>z.id===cid);if(c) c.sent={kind:kind,day:todayStr()};}),400);
 }
 const credSentToday=(c,kind)=>!!(c.sent&&c.sent.day===todayStr()&&c.sent.kind===kind);
-const credAlerts=all=>all.map(x=>({x:x,a:credAlert(x)})).filter(r=>r.a).sort((p,q)=>['late','today','d3'].indexOf(p.a.kind)-['late','today','d3'].indexOf(q.a.kind)||q.a.amt-p.a.amt||collator.compare(p.x.c.name,q.x.c.name));
+const credAlerts=all=>all.map(x=>({x:x,a:credAlert(x)})).filter(r=>r.a).sort((p,q)=>collator.compare(p.x.c.name,q.x.c.name));
 function credBack(){ui.receipt=null;ui.credCli=null;ui.delE=null;render();}
 function viewCred(){
   const all=credAll();
@@ -2606,16 +2611,18 @@ function credAlertPanel(all){
   const cnt=k=>rs.filter(r=>r.a.kind===k).length;
   return h('section',{class:'panel alerts',style:'margin-top:16px'},
     h('h2',{},'Avisos de hoje'),
-    h('p',{class:'sub'},'Atrasadas, parcelas que vencem hoje e as que vencem em 3 dias. Toque no botão e o WhatsApp do cliente abre com a mensagem pronta.'),
-    rs.length?h('ul',{class:'rows'},rs.map(r=>{
+    h('p',{class:'sub'},'Atrasadas, parcelas que vencem hoje e as que vencem em 3 dias, em ordem alfabética. Toque no botão e o WhatsApp do cliente abre com a mensagem pronta.'),
+    rs.length?h('ul',{class:'rows'},(ui.alertsAll?rs:rs.slice(0,10)).map(r=>{
       const wa=credWa(r.x,r.a),sent=credSentToday(r.x.c,r.a.kind);
       const when=r.a.kind==='late'?'desde '+fmtDate(r.a.due)+' · '+r.a.days+(r.a.days===1?' dia':' dias'):(r.a.kind==='today'?'hoje, '+fmtDate(r.a.due):fmtDate(r.a.due));
       return h('li',{class:'row'},
-        h('div',{class:'grow'},h('p',{class:'nm'},r.x.c.name),h('p',{class:'muted small'},money(r.a.amt)+' · '+when)),
+        h('div',{class:'grow'},h('p',{class:'nm'},r.x.c.name),h('p',{class:'muted small'},(credParent(r.x.c)?'No nome de '+credParent(r.x.c).name+' · ':'')+money(r.a.amt)+' · '+when)),
         h('span',{class:'pill '+ALERT_PILL[r.a.kind]},ALERT_LABEL[r.a.kind]),
         wa?h('a',{class:'btn sm'+(sent?'':' primary'),href:wa,target:'_blank',rel:'noopener',onclick:()=>credMarkSent(r.x.c.id,r.a.kind)},icon('chat',16),sent?'Enviar de novo':(r.a.kind==='late'?'Cobrar':'Lembrar')):h('span',{class:'muted small'},'Sem telefone'),
         sent?h('span',{class:'muted small'},'Enviado hoje'):null);
-    })):h('p',{class:'muted',style:'margin-top:10px'},'Nenhum aviso para hoje: não há parcelas atrasadas nem vencendo hoje ou em 3 dias.'));
+    })):h('p',{class:'muted',style:'margin-top:10px'},'Nenhum aviso para hoje: não há parcelas atrasadas nem vencendo hoje ou em 3 dias.'),
+    rs.length>10?h('button',{type:'button',class:'btn alert-more',id:'alerts-more','aria-expanded':ui.alertsAll?'true':'false',style:'margin-top:12px;width:100%;justify-content:center',onclick:()=>{ui.alertsAll=!ui.alertsAll;render();}},
+      icon(ui.alertsAll?'up':'down',16),ui.alertsAll?'Mostrar só os 10 primeiros':'Ver os outros '+(rs.length-10)+' avisos'):null);
 }
 function viewCredList(all){
   const toReceive=all.reduce((a,x)=>a+Math.max(0,x.bal),0);
@@ -2632,7 +2639,7 @@ function viewCredList(all){
       return !q||norm(x.c.name+' '+(x.c.phone||'')).indexOf(q)>=0;
     }).sort((a,b)=>(b.status==='late')-(a.status==='late')||b.overdue-a.overdue||b.bal-a.bal||collator.compare(a.c.name,b.c.name));
     tbody.replaceChildren(...(list.length?list.map(x=>h('tr',{},
-      h('td',{},h('div',{class:'pname'},x.c.name),x.c.phone?h('div',{class:'mono'},phoneFmt(String(x.c.phone).replace(/\D/g,''))):null),
+      h('td',{},h('div',{class:'pname'},x.c.name),credParent(x.c)?h('div',{class:'muted small'},'No nome de '+credParent(x.c).name):null,credKids(x.c.id).length?h('div',{class:'muted small'},credKids(x.c.id).length+' vinculado(s) · conjunto '+money(Math.max(0,x.bal)+credKids(x.c.id).reduce((a,k)=>a+Math.max(0,credCalc(k).bal),0))):null,x.c.phone?h('div',{class:'mono'},phoneFmt(String(x.c.phone).replace(/\D/g,''))):null),
       h('td',{class:'num'},h('strong',{},money(Math.max(0,x.bal)))),
       h('td',{},h('span',{class:'pill '+CRED_PILL[x.status]},CRED_LABEL[x.status])),
       h('td',{class:'muted'},credPromise(x.c)?h('div',{class:'promo-tag'},'Prometeu pagar em '+fmtDate(credPromise(x.c))):null,x.status==='late'?money(x.overdue)+' vencido desde '+fmtDate(x.since):(x.next&&x.bal>0?'Próximo: '+fmtDate(x.next.due)+' · '+money(x.next.open):'—')),
@@ -2669,6 +2676,21 @@ function receiptBar(x){
     href?h('a',{class:'btn sm primary',href:href,target:'_blank',rel:'noopener',onclick:()=>{setTimeout(()=>{ui.receipt=null;render();},300);}},icon('chat',16),'Enviar comprovante'):null,
     h('button',{class:'btn sm ghost',type:'button','aria-label':'Dispensar',onclick:()=>{ui.receipt=null;render();}},icon('x',16)));
 }
+function kidsPanel(c,x){
+  if(credParent(c)) return null;
+  const kids=credKids(c.id).map(credCalc).sort((p,q)=>collator.compare(p.c.name,q.c.name));
+  const tot=Math.max(0,x.bal)+kids.reduce((a,k)=>a+Math.max(0,k.bal),0),late=x.overdue+kids.reduce((a,k)=>a+k.overdue,0);
+  return h('section',{class:'panel',id:'kids',style:'margin-bottom:16px'},
+    h('div',{class:'row',style:'justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap'},
+      h('div',{},h('h2',{},'Crediários vinculados'),h('p',{class:'sub'},kids.length?'Pessoas que compram no nome de '+c.name+'. Cada uma tem o próprio crediário e as próprias parcelas.':'Alguém compra no nome de '+c.name+'? Crie um crediário só dessa pessoa, ligado a este.')),
+      h('button',{class:'btn',type:'button',id:'kid-new',onclick:()=>{ui.cm={kind:'cli',parent:c.id};render();}},icon('plus',16),'Novo crediário vinculado')),
+    kids.length?h('ul',{class:'rows'},kids.map(k=>h('li',{class:'row'},
+      h('div',{class:'grow'},h('p',{class:'nm'},k.c.name),h('p',{class:'muted small'},k.status==='late'?money(k.overdue)+' vencido desde '+fmtDate(k.since):(k.next&&k.bal>0?'Próximo: '+fmtDate(k.next.due)+' · '+money(k.next.open):'Sem saldo em aberto'))),
+      h('strong',{},money(Math.max(0,k.bal))),
+      h('span',{class:'pill '+CRED_PILL[k.status]},CRED_LABEL[k.status]),
+      h('button',{class:'btn sm',type:'button',onclick:()=>{ui.credCli=k.c.id;window.scrollTo(0,0);render();}},'Abrir')))):null,
+    kids.length?h('p',{class:'muted',style:'margin-top:10px'},h('strong',{},'Total conjunto a pagar: '+money(tot)),late?' · '+money(late)+' em atraso somando todos':''):null);
+}
 function viewCredClient(x){
   const c=x.c,alert=x.bal>0?credAlert(x):null,wa=x.bal>0?credWa(x,alert):null;
   const waLabel=!alert||alert.kind==='late'?'Cobrar no WhatsApp':(alert.kind==='today'?'Lembrar: vence hoje':'Lembrar: vence em 3 dias');
@@ -2694,12 +2716,14 @@ function viewCredClient(x){
         credWaTo(x,credStatementMsg(x))&&x.es.length?h('a',{class:'btn',href:credWaTo(x,credStatementMsg(x)),target:'_blank',rel:'noopener'},icon('file',18),'Enviar extrato'):null,
         h('button',{class:'btn ghost',type:'button',onclick:()=>{ui.cm={kind:'cli',cid:c.id};render();}},icon('edit',16),'Editar cliente'))),
     receiptBar(x),
+    credParent(c)?h('p',{class:'credbanner',style:'cursor:default'},icon('tag',18),h('span',{},h('strong',{},'Compras no nome de '+credParent(c).name+'. '),'Este crediário tem parcelas próprias; o titular vê o total junto.'),h('button',{class:'btn sm',type:'button',onclick:()=>{ui.credCli=c.parent;window.scrollTo(0,0);render();}},'Abrir titular')):null,
     credPromise(c)?h('p',{class:'credbanner',style:'cursor:default'},icon('clock',18),h('span',{},h('strong',{},'Prometeu pagar em '+fmtDate(credPromise(c))+'. '),'Os avisos automáticos ficam pausados até essa data.'),h('button',{class:'btn sm',type:'button',onclick:()=>change(d=>{const z=ensureCred(d).clients.find(k=>k.id===c.id);if(z) delete z.promise;})},'Cancelar promessa')):null,
     h('dl',{class:'kpis'},
       h('div',{class:'kpi'},h('dt',{},'Total comprado'),h('dd',{},money(x.sold))),
       h('div',{class:'kpi'},h('dt',{},'Total pago'),h('dd',{},money(x.paid))),
       h('div',{class:'kpi'},h('dt',{},'Saldo a pagar'),h('dd',{},money(Math.max(0,x.bal))),x.bal<0?h('p',{class:'sub'},'Crédito de '+money(-x.bal)):null),
       h('div',{class:'kpi '+(x.overdue?'warn':'')},h('dt',{},'Em atraso'),h('dd',{},money(x.overdue)),h('p',{class:'sub'},x.since?'desde '+fmtDate(x.since):'em dia'))),
+    kidsPanel(c,x),
     h('div',{class:'cols'},
       h('section',{class:'panel'},
         h('h2',{},'Parcelas'),h('p',{class:'sub'},'Os pagamentos quitam primeiro as parcelas mais antigas.'),
@@ -2739,6 +2763,10 @@ function credModal(){
     const phone=h('input',{class:'input',id:'cr-phone',type:'text',inputmode:'tel',maxlength:'20',value:cl&&cl.phone?phoneFmt(String(cl.phone)):'',placeholder:'11 99999-0000'});
     const addr=h('input',{class:'input',id:'cr-addr',type:'text',maxlength:'160',value:cl?cl.addr||'':'',placeholder:'Rua, número, bairro'});
     const note=h('input',{class:'input',id:'cr-note',type:'text',maxlength:'200',value:cl?cl.note||'':'',placeholder:'Ex.: CPF final 123, trabalha no mercado, paga todo dia 10'});
+    const hasKids=!!(cl&&credKids(cl.id).length);
+    const par=h('select',{class:'input',id:'cr-parent'},h('option',{value:''},'Nenhum (crediário próprio)'),
+      ...credData().clients.filter(z=>!z.parent&&(!cl||z.id!==cl.id)).sort((p,q)=>collator.compare(p.name,q.name)).map(z=>h('option',{value:z.id},z.name)));
+    par.value=(cl&&cl.parent)||m.parent||'';
     const onSubmit=ev=>{
       ev.preventDefault();err.hidden=true;
       const nm=name.value.trim();if(!nm) return fail('Informe o nome do cliente.');
@@ -2746,19 +2774,24 @@ function credModal(){
       if(credData().clients.some(z=>z.id!==(cl&&cl.id)&&norm(z.name)===norm(nm))) return fail('Já existe um cliente com esse nome. Acrescente um sobrenome ou detalhe.');
       let newId=null;
       change(d=>{const cr=ensureCred(d);
-        if(cl){const t=cr.clients.find(z=>z.id===cl.id);Object.assign(t,{name:nm,phone:dg,addr:addr.value.trim(),note:note.value.trim()});}
-        else{newId=uid();cr.clients.push({id:newId,name:nm,phone:dg,addr:addr.value.trim(),note:note.value.trim(),at:new Date().toISOString()});}});
+        const pv=hasKids?'':par.value;
+        if(cl){const t=cr.clients.find(z=>z.id===cl.id);Object.assign(t,{name:nm,phone:dg,addr:addr.value.trim(),note:note.value.trim()});if(pv) t.parent=pv;else delete t.parent;}
+        else{newId=uid();const nc={id:newId,name:nm,phone:dg,addr:addr.value.trim(),note:note.value.trim(),at:new Date().toISOString()};if(pv) nc.parent=pv;cr.clients.push(nc);}});
       ui.cm=null;if(newId) ui.credCli=newId;render();
       toast(cl?'Cliente atualizado.':'Cliente cadastrado. Agora lance a primeira venda.');
     };
     const del=cl?h('button',{class:'btn danger',type:'button',onclick:()=>{
+      if(credKids(cl.id).length) return fail('Este cliente tem crediários vinculados. Abra cada um e tire o vínculo (ou remova) antes.');
       if(credData().entries.some(e=>e.cid===cl.id)) return fail('Este cliente tem lançamentos. Exclua os lançamentos antes de remover o cadastro.');
       if(!m.confirm){m.confirm=true;render();return;}
       change(d=>{const cr=ensureCred(d);cr.clients=cr.clients.filter(z=>z.id!==cl.id);});
       ui.cm=null;ui.credCli=null;render();toast('Cliente removido.');
     }},m.confirm?'Confirmar: remover cliente':'Remover cliente'):null;
-    return shell(cl?'Editar cliente':'Novo cliente',h('form',{class:'form',novalidate:true,onsubmit:onSubmit},
-      field('Nome','cr-name',name),field('Telefone / WhatsApp','cr-phone',phone,'','Usado para o botão de cobrança.'),field('Endereço','cr-addr',addr),field('Observação','cr-note',note),err,
+    const linked=!!(m.parent||(cl&&cl.parent));
+    return shell(cl?(linked?'Editar crediário vinculado':'Editar cliente'):(m.parent?'Novo crediário vinculado':'Novo cliente'),h('form',{class:'form',novalidate:true,onsubmit:onSubmit},
+      field('Nome','cr-name',name),field('Telefone / WhatsApp','cr-phone',phone,'','Usado para o botão de cobrança. Se ficar vazio em um crediário vinculado, a cobrança vai para o telefone do titular.'),field('Endereço','cr-addr',addr),
+      hasKids?h('p',{class:'hint'},'Este cliente é titular de '+credKids(cl.id).length+' crediário(s) vinculado(s), por isso não pode ser vinculado a outro.'):field('Compra no nome de (titular)','cr-parent',par,'','Use quando a pessoa compra no crediário de alguém que já tem cadastro. Ela terá o próprio crediário, parcelas e atrasos, e o titular vê tudo junto.'),
+      field('Observação','cr-note',note),err,
       h('div',{class:'form-act'},h('button',{type:'submit',class:'btn primary'},cl?'Salvar':'Cadastrar'),h('button',{type:'button',class:'btn ghost',onclick:close},'Cancelar'),h('span',{class:'grow'}),del)));
   }
   if(!cl){ui.cm=null;return null;}
