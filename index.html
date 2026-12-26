@@ -2526,7 +2526,7 @@ function credCalc(c){
   const overdue=late.reduce((a,x)=>a+x.open,0);
   const next=ps.find(x=>x.open>0&&x.due>=t)||null;
   const bal=sold-paid;
-  const status=!sold?'new':(bal<=0?'paid':(overdue>0?'late':'ok'));
+  const status=bal<=0?'paid':(overdue>0?'late':'ok');
   let run=0;
   const rows=es.map(e=>{run+=e.type==='sale'?e.amt:-e.amt;return {e:e,after:run};});
   return {c:c,es:es,sold:sold,paid:paid,bal:bal,parcels:ps,overdue:overdue,since:late.length?late[0].due:null,next:next,status:status,rows:rows};
