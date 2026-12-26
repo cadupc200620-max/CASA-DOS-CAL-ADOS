@@ -449,7 +449,7 @@ a.btn.primary{color:var(--brand-ink)}
 .shop[data-tema] .hero-in .eyebrow,.shop[data-tema] .thememsg{font-family:inherit}
 /* particulas */
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
-#fx i{position:absolute;top:-8vh;display:block;background-repeat:no-repeat;background-size:contain;will-change:transform;animation:fxfall linear infinite}
+#fx i{position:absolute;top:-8vh;display:block;background-repeat:no-repeat;background-size:contain;will-change:transform;animation:fxfall linear 1 both}
 #fx.rise i{top:auto;bottom:-8vh;animation-name:fxrise}
 @keyframes fxfall{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(var(--sw,20px),55vh,0) rotate(var(--rt,90deg))}100%{transform:translate3d(calc(var(--sw,20px)*-.6),112vh,0) rotate(calc(var(--rt,90deg)*2))}}
 @keyframes fxrise{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translate3d(var(--sw,20px),-112vh,0) rotate(var(--rt,30deg));opacity:.9}}
@@ -935,13 +935,8 @@ function buyControls(p){
     else v=avail[0];
     msg.hidden=true;return v;
   };
-  const wnum=waDigits();
-  const ask=wnum?h('a',{class:'btn sm',href:'#',target:'_blank',rel:'noopener',onclick:e=>{
-    const v=pick();if(!v){e.preventDefault();return;}
-    e.currentTarget.href='https://wa.me/'+wnum+'?text='+encodeURIComponent(askMessage(p,v));
-  }},icon('chat',16),'Pedir este tamanho'):null;
   const share=h('button',{class:'btn sm ghost',type:'button',onclick:()=>shareProduct(p,share)},icon('send',16),'Compartilhar');
-  return h('div',{class:'buy'},sel,btn,h('div',{class:'row2'},ask,share),msg);
+  return h('div',{class:'buy'},sel,btn,h('div',{class:'row2'},share),msg);
 }
 function prodDesc(p,v){
   return (p.brand?p.brand+' ':'')+p.name+(p.color?' '+colorList(p).join('/').toLowerCase():'')+(v&&v.size?' (tam. '+v.size+')':'');
@@ -2201,8 +2196,10 @@ function applyTheme(){
   if(th) de.setAttribute('data-tema',th[0]);else de.removeAttribute('data-tema');
   let fx=document.getElementById('fx');
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if(!th||draft.store.themeFx===false||reduce){if(fx) fx.remove();return;}
+  if(!th||draft.store.themeFx===false||reduce){if(fx) fx.remove();if(!th) ui.fxDone=null;return;}
   if(fx&&fx.dataset.k===th[0]) return;
+  if(ui.fxDone===th[0]) return;
+  ui.fxDone=th[0];
   if(fx) fx.remove();
   fx=document.createElement('div');fx.id='fx';fx.dataset.k=th[0];fx.setAttribute('aria-hidden','true');
   if(th[8]==='rise') fx.className='rise';
@@ -2212,7 +2209,8 @@ function applyTheme(){
     const big=(k==='balloon'?17:k==='heart'||k==='tag'||k==='paper'||k==='star'||k==='petal'||k==='confetti'?16:k==='flake'?18:10);
     const sz=big*(.55+r()*.9);
     e.className='k-'+k+(r()<.3&&(k==='snow'||k==='ember')?' blur':'');
-    e.style.cssText='left:'+(r()*100).toFixed(1)+'%;width:'+sz.toFixed(0)+'px;height:'+(k==='balloon'?sz*1.6:sz).toFixed(0)+'px;animation-duration:'+(10+r()*12).toFixed(1)+'s;animation-delay:-'+(r()*20).toFixed(1)+'s;--sw:'+((r()*80-40)).toFixed(0)+'px;--rt:'+((r()*360-180)).toFixed(0)+'deg;opacity:'+(.45+r()*.5).toFixed(2);
+    e.style.cssText='left:'+(r()*100).toFixed(1)+'%;width:'+sz.toFixed(0)+'px;height:'+(k==='balloon'?sz*1.6:sz).toFixed(0)+'px;animation-duration:'+(9+r()*7).toFixed(1)+'s;animation-delay:'+(r()*7).toFixed(1)+'s;--sw:'+((r()*80-40)).toFixed(0)+'px;--rt:'+((r()*360-180)).toFixed(0)+'deg;opacity:'+(.45+r()*.5).toFixed(2);
+    e.addEventListener('animationend',()=>{e.remove();if(!fx.firstChild) fx.remove();});
     fx.append(e);
   }
   document.body.append(fx);
@@ -2766,15 +2764,31 @@ function credModal(){
   const szBox=field('Tamanho','cs-size',sz);szBox.hidden=true;
   const qty=h('input',{class:'input',id:'cs-qty',type:'text',inputmode:'numeric',value:'1'});
   const qBox=field('Quantidade','cs-qty',qty);qBox.hidden=true;
-  const desc=h('input',{class:'input',id:'cs-desc',type:'text',maxlength:'120',placeholder:'Ex.: Tênis Velocity 40',autocomplete:'off',value:ed?ed.desc||'':''});
+  const desc=h('input',{class:'input',id:'cs-desc',type:'text',maxlength:'120',placeholder:'Ex.: 1 sandália tamanho 37 feminina de 30 reais',autocomplete:'off',value:ed?ed.desc||'':''});
   const amt=h('input',{class:'input',id:'cs-amt',type:'text',inputmode:'decimal',placeholder:'0,00',value:ed?(ed.amt/100).toFixed(2).replace('.',','):''});
   const nsel=h('select',{class:'input',id:'cs-n'},...Array.from({length:12},(_,i)=>h('option',{value:String(i+1)},i===0?'À vista no crediário (1x)':(i+1)+'x')));
   const first=h('input',{class:'input',id:'cs-first',type:'date',value:ed?(ed.first||ed.d):addMonths(todayStr(),1)});
   if(ed) nsel.value=String(ed.n||1);
   const paidNow=h('input',{class:'input',id:'cs-paid',type:'text',inputmode:'decimal',placeholder:'0,00'});
   const prev=h('p',{class:'hint'});
+  const freeHint=h('p',{class:'hint',id:'cs-free'});
   let touchedDesc=!!ed,touchedAmt=!!ed,touchedFirst=!!ed;
-  desc.addEventListener('input',()=>{touchedDesc=true;});
+  const parseFree=t=>{
+    t=String(t||'').toLowerCase();
+    let m=t.match(/(\d+(?:[.,]\d{1,2})?)\s*(?:reais|real)\b/)||t.match(/r\$\s*(\d+(?:[.,]\d{1,2})?)/);
+    if(!m) return null;
+    const price=parseMoney(m[1]);if(!(price>0)) return null;
+    const q=t.match(/^\s*(\d{1,3})\s+(?!reais|real\b)[a-zà-ú]/);
+    return {price:price,q:q?Math.max(1,parseInt(q[1],10)):1};
+  };
+  desc.addEventListener('input',()=>{
+    touchedDesc=true;
+    if(ed||touchedAmt||curProd()) return;
+    const r=parseFree(desc.value);
+    if(r){amt.value=(r.price*r.q/100).toFixed(2).replace('.',',');freeHint.textContent=r.q>1?'Valor calculado: '+r.q+' × '+money(r.price)+'. Ajuste o total se precisar.':'Valor preenchido pela descrição. Ajuste se precisar.';}
+    else freeHint.textContent='';
+    showPrev();
+  });
   amt.addEventListener('input',()=>{touchedAmt=true;showPrev();});
   const curProd=()=>draft.products.find(p=>p.id===prod.value)||null;
   function fillProd(){
@@ -2830,7 +2844,7 @@ function credModal(){
     field('Data da venda','cs-date',dt,'','Pode ser uma data antiga, para lançar vendas que você já fez.'),
     ed?null:field('Produto do estoque (opcional)','cs-prod',prod,'','Se escolher, a saída é registrada no estoque sozinha.'),
     ed?null:h('div',{class:'fgrid'},szBox,qBox),
-    field('Descrição','cs-desc',desc),
+    field('Descrição','cs-desc',desc,'',ed?'':'Item que não está no estoque? É só escrever aqui, como "1 sandália tamanho 37 feminina de 30 reais": o valor é preenchido sozinho.'),freeHint,
     h('div',{class:'fgrid'},field('Valor total (R$)','cs-amt',amt),field('Parcelas','cs-n',nsel)),
     dtFirst,prev,
     ed?null:field('Já pago desta venda (opcional)','cs-paid',paidNow,'','Para vendas antigas: o que o cliente já pagou até hoje.'),
