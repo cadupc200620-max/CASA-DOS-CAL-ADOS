@@ -2637,7 +2637,7 @@ function viewCredList(all){
     const list=all.filter(x=>{
       if(ui.credF&&x.status!==ui.credF) return false;
       return !q||norm(x.c.name+' '+(x.c.phone||'')).indexOf(q)>=0;
-    }).sort((a,b)=>(b.status==='late')-(a.status==='late')||b.overdue-a.overdue||b.bal-a.bal||collator.compare(a.c.name,b.c.name));
+    }).sort((a,b)=>collator.compare(a.c.name,b.c.name));
     tbody.replaceChildren(...(list.length?list.map(x=>h('tr',{},
       h('td',{},h('div',{class:'pname'},x.c.name),credParent(x.c)?h('div',{class:'muted small'},'No nome de '+credParent(x.c).name):null,credKids(x.c.id).length?h('div',{class:'muted small'},credKids(x.c.id).length+' vinculado(s) · conjunto '+money(Math.max(0,x.bal)+credKids(x.c.id).reduce((a,k)=>a+Math.max(0,credCalc(k).bal),0))):null,x.c.phone?h('div',{class:'mono'},phoneFmt(String(x.c.phone).replace(/\D/g,''))):null),
       h('td',{class:'num'},h('strong',{},money(Math.max(0,x.bal)))),
