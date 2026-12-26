@@ -155,25 +155,25 @@ html,body{overflow-x:clip}
 .tags{display:flex;flex-wrap:wrap;gap:6px}
 .pricetag{position:relative;background:var(--tag);color:var(--tag-ink);font:700 17px var(--font-display);padding:4px 10px 4px 19px;
   clip-path:polygon(10px 0,100% 0,100% 100%,10px 100%,0 50%);font-variant-numeric:tabular-nums;white-space:nowrap}
-.shop[data-tema="natal"]{--brand:#1E6B3A;--brand-ink:#fff;--brand-soft:#DDEFE3;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="natal"],html:root[data-tema="natal"]{--brand:#1E6B3A;--brand-ink:#fff;--brand-soft:#DDEFE3;--tag:#FFD84D;--tag-ink:#2A2200}
 .shop[data-tema="natal"] .hero{--hero:#7A1519}
-.shop[data-tema="anonovo"]{--brand:#1F3A8A;--brand-ink:#fff;--brand-soft:#DFE6F7;--tag:#E8C766;--tag-ink:#2A2200}
+.shop[data-tema="anonovo"],html:root[data-tema="anonovo"]{--brand:#1F3A8A;--brand-ink:#fff;--brand-soft:#DFE6F7;--tag:#E8C766;--tag-ink:#2A2200}
 .shop[data-tema="anonovo"] .hero{--hero:#0B1B3F}
-.shop[data-tema="pascoa"]{--brand:#7B3F98;--brand-ink:#fff;--brand-soft:#EEDFF5;--tag:#FFD6E0;--tag-ink:#4A1630}
+.shop[data-tema="pascoa"],html:root[data-tema="pascoa"]{--brand:#7B3F98;--brand-ink:#fff;--brand-soft:#EEDFF5;--tag:#FFD6E0;--tag-ink:#4A1630}
 .shop[data-tema="pascoa"] .hero{--hero:#4E2F1B}
-.shop[data-tema="maes"]{--brand:#B83280;--brand-ink:#fff;--brand-soft:#F8DDEB;--tag:#FBD5E8;--tag-ink:#5A1747}
+.shop[data-tema="maes"],html:root[data-tema="maes"]{--brand:#B83280;--brand-ink:#fff;--brand-soft:#F8DDEB;--tag:#FBD5E8;--tag-ink:#5A1747}
 .shop[data-tema="maes"] .hero{--hero:#7B2D6B}
-.shop[data-tema="namorados"]{--brand:#C2185B;--brand-ink:#fff;--brand-soft:#FADCE7;--tag:#FFC1D8;--tag-ink:#5A0F2E}
+.shop[data-tema="namorados"],html:root[data-tema="namorados"]{--brand:#C2185B;--brand-ink:#fff;--brand-soft:#FADCE7;--tag:#FFC1D8;--tag-ink:#5A0F2E}
 .shop[data-tema="namorados"] .hero{--hero:#8E1B4A}
-.shop[data-tema="pais"]{--brand:#1D5FA8;--brand-ink:#fff;--brand-soft:#DCE8F6;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="pais"],html:root[data-tema="pais"]{--brand:#1D5FA8;--brand-ink:#fff;--brand-soft:#DCE8F6;--tag:#FFD84D;--tag-ink:#2A2200}
 .shop[data-tema="pais"] .hero{--hero:#12365F}
-.shop[data-tema="criancas"]{--brand:#E8590C;--brand-ink:#fff;--brand-soft:#FDE6D8;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="criancas"],html:root[data-tema="criancas"]{--brand:#E8590C;--brand-ink:#fff;--brand-soft:#FDE6D8;--tag:#FFD84D;--tag-ink:#2A2200}
 .shop[data-tema="criancas"] .hero{--hero:#2B59C3}
-.shop[data-tema="junina"]{--brand:#C2410C;--brand-ink:#fff;--brand-soft:#FDE5D6;--tag:#FDE047;--tag-ink:#3B2A00}
+.shop[data-tema="junina"],html:root[data-tema="junina"]{--brand:#C2410C;--brand-ink:#fff;--brand-soft:#FDE5D6;--tag:#FDE047;--tag-ink:#3B2A00}
 .shop[data-tema="junina"] .hero{--hero:#8B3A0F}
-.shop[data-tema="aulas"]{--brand:#0E7490;--brand-ink:#fff;--brand-soft:#D8EEF4;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="aulas"],html:root[data-tema="aulas"]{--brand:#0E7490;--brand-ink:#fff;--brand-soft:#D8EEF4;--tag:#FFD84D;--tag-ink:#2A2200}
 .shop[data-tema="aulas"] .hero{--hero:#0F5C7A}
-.shop[data-tema="black"]{--brand:#262626;--brand-ink:#fff;--brand-soft:#E5E5E5;--tag:#FFD84D;--tag-ink:#2A2200}
+.shop[data-tema="black"],html:root[data-tema="black"]{--brand:#262626;--brand-ink:#fff;--brand-soft:#E5E5E5;--tag:#FFD84D;--tag-ink:#2A2200}
 .shop[data-tema="black"] .hero{--hero:#0A0A0A}
 .thememsg{margin-top:14px;display:inline-block;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);padding:8px 14px;border-radius:12px;font-weight:600;max-width:100%;overflow-wrap:anywhere}
 .shop[data-tema] .hero{padding-top:64px;padding-bottom:52px;min-height:380px;display:flex;align-items:center}.shop[data-tema] .hero-in{width:100%}
@@ -450,6 +450,7 @@ a.btn.primary{color:var(--brand-ink)}
 /* particulas */
 #fx{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:4}
 #fx i{position:absolute;top:-8vh;display:block;background-repeat:no-repeat;background-size:contain;will-change:transform;animation:fxfall linear 1 both}
+#fx.loop i{animation-iteration-count:infinite}
 #fx.rise i{top:auto;bottom:-8vh;animation-name:fxrise}
 @keyframes fxfall{0%{transform:translate3d(0,0,0) rotate(0)}50%{transform:translate3d(var(--sw,20px),55vh,0) rotate(var(--rt,90deg))}100%{transform:translate3d(calc(var(--sw,20px)*-.6),112vh,0) rotate(calc(var(--rt,90deg)*2))}}
 @keyframes fxrise{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}10%{opacity:1}100%{transform:translate3d(var(--sw,20px),-112vh,0) rotate(var(--rt,30deg));opacity:.9}}
@@ -2192,25 +2193,27 @@ function heroArt(key,live,shade){
 }
 
 function applyTheme(){
-  const de=document.documentElement,th=(ui.route==='vitrine')?themeOf(draft.store.theme):null;
+  const de=document.documentElement,th=themeOf(draft.store.theme);
   if(th) de.setAttribute('data-tema',th[0]);else de.removeAttribute('data-tema');
   let fx=document.getElementById('fx');
   const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const loop=draft.store.themeLoop===true;
   if(!th||draft.store.themeFx===false||reduce){if(fx) fx.remove();if(!th) ui.fxDone=null;return;}
-  if(fx&&fx.dataset.k===th[0]) return;
-  if(ui.fxDone===th[0]) return;
-  ui.fxDone=th[0];
+  const key=th[0]+(loop?'L':'');
+  if(fx&&fx.dataset.k===key) return;
   if(fx) fx.remove();
-  fx=document.createElement('div');fx.id='fx';fx.dataset.k=th[0];fx.setAttribute('aria-hidden','true');
-  if(th[8]==='rise') fx.className='rise';
+  if(!loop&&ui.fxDone===key) return;
+  ui.fxDone=key;
+  fx=document.createElement('div');fx.id='fx';fx.dataset.k=key;fx.setAttribute('aria-hidden','true');
+  fx.className=(th[8]==='rise'?'rise':'')+(loop?' loop':'');
   const ch=th[7].split('|'),n=(window.innerWidth<600)?14:28;
   for(let i=0;i<n;i++){
     const e=document.createElement('i'),k=ch[i%ch.length],r=Math.random;
     const big=(k==='balloon'?17:k==='heart'||k==='tag'||k==='paper'||k==='star'||k==='petal'||k==='confetti'?16:k==='flake'?18:10);
     const sz=big*(.55+r()*.9);
     e.className='k-'+k+(r()<.3&&(k==='snow'||k==='ember')?' blur':'');
-    e.style.cssText='left:'+(r()*100).toFixed(1)+'%;width:'+sz.toFixed(0)+'px;height:'+(k==='balloon'?sz*1.6:sz).toFixed(0)+'px;animation-duration:'+(9+r()*7).toFixed(1)+'s;animation-delay:'+(r()*7).toFixed(1)+'s;--sw:'+((r()*80-40)).toFixed(0)+'px;--rt:'+((r()*360-180)).toFixed(0)+'deg;opacity:'+(.45+r()*.5).toFixed(2);
-    e.addEventListener('animationend',()=>{e.remove();if(!fx.firstChild) fx.remove();});
+    e.style.cssText='left:'+(r()*100).toFixed(1)+'%;width:'+sz.toFixed(0)+'px;height:'+(k==='balloon'?sz*1.6:sz).toFixed(0)+'px;animation-duration:'+(9+r()*7).toFixed(1)+'s;animation-delay:'+(loop?'-':'')+(r()*(loop?16:7)).toFixed(1)+'s;--sw:'+((r()*80-40)).toFixed(0)+'px;--rt:'+((r()*360-180)).toFixed(0)+'deg;opacity:'+(.45+r()*.5).toFixed(2);
+    if(!loop) e.addEventListener('animationend',()=>{e.remove();if(!fx.firstChild) fx.remove();});
     fx.append(e);
   }
   document.body.append(fx);
@@ -2226,6 +2229,7 @@ function themePanel(){
     h('p',{class:'sub'},'Muda as cores e a faixa do topo da vitrine para a data comemorativa. Troque quando quiser; é só voltar para “Padrão”.'),
     h('div',{class:'themes'},card('','Padrão','🛍️','#0B4A3D','#0E5A4B'),...THEMES.map(t=>card(t[0],t[1],t[2],t[5],t[6]))),
     h('label',{class:'check',style:'margin-top:12px'},h('input',{type:'checkbox',id:'th-fx',checked:draft.store.themeFx!==false,disabled:!th,onchange:e=>{const on=e.target.checked;change(d=>{if(on) delete d.store.themeFx;else d.store.themeFx=false;});}}),h('span',{},'Animações (neve caindo, Papai Noel passando, etc.)')),
+    h('label',{class:'check',style:'margin-top:8px'},h('input',{type:'checkbox',id:'th-loop',checked:draft.store.themeLoop===true,disabled:!th||draft.store.themeFx===false,onchange:e=>{const on=e.target.checked;change(d=>{if(on) d.store.themeLoop=true;else delete d.store.themeLoop;});}}),h('span',{},'Repetir a animação da tela toda (balões, neve, etc.) sem parar. Desmarcado: passa uma vez só.')),
     h('div',{class:'stack',style:'margin-top:12px'},field('Frase da campanha','th-msg',msg,'','Aparece no topo da vitrine. Em branco, usa a frase padrão do tema. Ex.: Tudo com 20% de desconto até domingo!')));
 }
 function backupPanel(){
