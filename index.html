@@ -97,7 +97,7 @@ html,body{overflow-x:clip}
 .how span:not(.n){font-size:13px;color:var(--muted)}
 .sec-h{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin:34px 0 0;flex-wrap:wrap}
 .sec-h h2{font:700 clamp(22px,4vw,30px)/1.1 var(--font-display);letter-spacing:-.015em}
-.shopfoot{margin-top:48px;padding:28px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:20px 28px;font-size:14px;color:var(--muted)}
+.shopfoot{margin-top:48px;padding:28px 0 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:20px 28px;font-size:14px;color:var(--muted)}
 .shopfoot h3{font:700 18px var(--font-display);color:var(--ink);margin-bottom:6px}
 .shopfoot h4{font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink);margin-bottom:6px}
 .shopfoot a{display:inline-block;margin-top:6px;font-weight:600}
@@ -513,6 +513,18 @@ function parseMoney(s){
   return isFinite(n)&&n>=0&&n<10000000?Math.round(n*100):NaN;
 }
 const uid=()=>'x'+Math.random().toString(36).slice(2,8)+Date.now().toString(36).slice(-4);
+const waLink=w=>{w=String(w||'').replace(/\D/g,'');return w?'https://wa.me/'+(w.length<=11?'55'+w:w):'';};
+const cleanHandle=v=>String(v||'').trim().replace(/^https?:\/\/(www\.)?[^\/]+\/?/i,'').replace(/^@/,'').replace(/[\/?#].*$/,'');
+const goodHandle=v=>/^[A-Za-z0-9._]{1,40}$/.test(v);
+const fixUrl=v=>{v=String(v||'').trim();if(!v) return '';if(!/^https?:\/\//i.test(v)) v='https://'+v;return /^https?:\/\/[^\s\/]+\.[^\s\/]+/i.test(v)&&!/[\s<>"']/.test(v)?v:null;};
+const goodMail=v=>/^[^\s@<>"']+@[^\s@<>"']+\.[^\s@<>"']+$/.test(v);
+const socialLinks=st=>{const o=[];
+  if(st.instagram&&goodHandle(st.instagram)) o.push(['Instagram','@'+st.instagram,'https://instagram.com/'+st.instagram]);
+  if(st.facebook){const u=fixUrl(st.facebook);if(u) o.push(['Facebook',u.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,''),u]);}
+  if(st.tiktok&&goodHandle(st.tiktok)) o.push(['TikTok','@'+st.tiktok,'https://tiktok.com/@'+st.tiktok]);
+  if(st.email&&goodMail(st.email)) o.push(['E-mail',st.email,'mailto:'+st.email]);
+  if(st.site){const u=fixUrl(st.site);if(u) o.push(['Site',u.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,''),u]);}
+  return o;};
 const phoneFmt=d=>d.length===11?'('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7):d.length===10?'('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6):d;
 
 /* ---------- catálogo: categorias, seções, tamanhos ---------- */
@@ -1040,6 +1052,8 @@ function viewShop(){
   }
   const search=h('input',{class:'input',type:'search',id:'q',placeholder:'Buscar produto',value:ui.q,autocomplete:'off','aria-label':'Buscar produto',oninput:()=>{ui.q=search.value;paint();}});
   const wa=String(st.whatsapp||'').replace(/\D/g,'');
+  const wa2=String(st.whatsapp2||'').replace(/\D/g,'');
+  const soc=socialLinks(st);
   let upd=null;
   if(draft.updated){try{upd='Disponibilidade atualizada em '+DTL.format(new Date(draft.updated))+'.';}catch(e){upd=null;}}
   const hasU=items.some(p=>p.gender==='u');
@@ -1062,7 +1076,9 @@ function viewShop(){
         h('ul',{class:'info'},
           st.hours?h('li',{},icon('clock',16),st.hours):null,
           st.address?h('li',{},icon('pin',16),st.address):null,
-          wa?h('li',{},icon('chat',16),'WhatsApp ',h('a',{href:waUrl,target:'_blank',rel:'noopener'},phoneFmt(wa))):null))),
+          wa?h('li',{},icon('chat',16),'WhatsApp ',h('a',{href:waUrl,target:'_blank',rel:'noopener'},phoneFmt(wa))):null,
+          wa2?h('li',{},icon('chat',16),(st.whatsapp2Label||'WhatsApp')+' ',h('a',{href:waLink(wa2),target:'_blank',rel:'noopener'},phoneFmt(wa2))):null,
+          ...soc.map(x=>h('li',{},x[0]+' ',h('a',{href:x[2],target:'_blank',rel:'noopener'},x[1])))))),
     h('ol',{class:'how','aria-label':'Como comprar'},how.map(x=>h('li',{},h('span',{class:'n'},x[0]),h('div',{},h('strong',{},x[1]),h('span',{},x[2]))))),
     h('div',{class:'sec-h'},h('h2',{},'Nossos produtos'),count),
     h('div',{class:'controls'},
@@ -1076,11 +1092,16 @@ function viewShop(){
       chips,
       h('div',{class:'ctl-row'},brandBox,colorBox,sizeBox,dispBox,upd?h('p',{class:'count'},upd):null)),
     grid,
-    (st.address||st.hours||wa)?h('footer',{class:'shopfoot'},
+    (st.address||st.hours||wa||wa2||soc.length||st.extra)?h('footer',{class:'shopfoot'},
       h('div',{},h('h3',{},st.name||'Loja'),st.about?h('p',{},st.about):null),
       st.address?h('div',{},h('h4',{},'Endereço'),h('p',{},st.address),mapUrl?h('a',{href:mapUrl,target:'_blank',rel:'noopener'},'Ver no mapa'):null):null,
       st.hours?h('div',{},h('h4',{},'Horário'),h('p',{},st.hours)):null,
-      wa?h('div',{},h('h4',{},'WhatsApp'),h('p',{},phoneFmt(wa)),h('a',{href:waUrl,target:'_blank',rel:'noopener'},'Chamar agora')):null):null);
+      (wa||wa2)?h('div',{},h('h4',{},'WhatsApp'),
+        wa?h('p',{},phoneFmt(wa)):null,wa?h('a',{href:waUrl,target:'_blank',rel:'noopener'},'Chamar agora'):null,
+        wa2?h('p',{style:'margin-top:8px'},(st.whatsapp2Label?st.whatsapp2Label+': ':'')+phoneFmt(wa2)):null,wa2?h('a',{href:waLink(wa2),target:'_blank',rel:'noopener'},'Chamar neste número'):null):null,
+      (soc.length||st.extra)?h('div',{},h('h4',{},'Contato e redes'),
+        ...soc.map(x=>h('p',{},x[0]+': ',h('a',{href:x[2],target:'_blank',rel:'noopener',style:'margin:0'},x[1]))),
+        st.extra?h('p',{style:'white-space:pre-line'},st.extra):null):null):null);
 }
 
 /* ---------- painel: resumo ---------- */
@@ -2270,6 +2291,14 @@ function viewStore(){
   const hours=h('input',{class:'input',id:'s-hours',type:'text',maxlength:'80',value:s.hours||'',placeholder:'Ex.: Seg a sáb, 9h às 19h'});
   const addr=h('input',{class:'input',id:'s-addr',type:'text',maxlength:'120',value:s.address||'',placeholder:'Rua, número, bairro'});
   const wa=h('input',{class:'input',id:'s-wa',type:'text',inputmode:'tel',maxlength:'20',value:s.whatsapp?phoneFmt(String(s.whatsapp)):'',placeholder:'Ex.: 11 99999-0000'});
+  const wa2=h('input',{class:'input',id:'s-wa2',type:'text',inputmode:'tel',maxlength:'20',value:s.whatsapp2?phoneFmt(String(s.whatsapp2)):'',placeholder:'Ex.: 62 98888-0000'});
+  const wa2l=h('input',{class:'input',id:'s-wa2l',type:'text',maxlength:'24',value:s.whatsapp2Label||'',placeholder:'Ex.: Vendas, Dona Maria'});
+  const insta=h('input',{class:'input',id:'s-insta',type:'text',maxlength:'80',value:s.instagram?'@'+s.instagram:'',placeholder:'@casadoscalcados'});
+  const face=h('input',{class:'input',id:'s-face',type:'text',maxlength:'120',value:s.facebook||'',placeholder:'facebook.com/minhaloja'});
+  const tik=h('input',{class:'input',id:'s-tik',type:'text',maxlength:'80',value:s.tiktok?'@'+s.tiktok:'',placeholder:'@minhaloja'});
+  const mail=h('input',{class:'input',id:'s-mail',type:'email',maxlength:'80',value:s.email||'',placeholder:'contato@minhaloja.com'});
+  const site=h('input',{class:'input',id:'s-site',type:'text',maxlength:'120',value:s.site||'',placeholder:'www.minhaloja.com.br'});
+  const extra=h('textarea',{class:'input',id:'s-extra',rows:'3',maxlength:'240',placeholder:'Ex.: Estacionamento grátis. Aceitamos Pix e cartão.'},s.extra||'');
   const logoIn=h('input',{type:'file',accept:'image/*',id:'s-logo',class:'sr',onchange:async e=>{
     const f=e.target.files&&e.target.files[0];if(!f) return;
     try{const u=await logoFromFile(f);change(d=>{d.store.logo=u;});toast('Logo atualizada.');}
@@ -2287,8 +2316,20 @@ function viewStore(){
     if(!nm) return fail('Informe o nome da loja.');
     const digits=wa.value.replace(/\D/g,'');
     if(digits&&(digits.length<10||digits.length>13)) return fail('Informe o WhatsApp com DDD, por exemplo 11 99999-0000.');
+    const d2=wa2.value.replace(/\D/g,'');
+    if(d2&&(d2.length<10||d2.length>13)) return fail('Informe o segundo número com DDD, por exemplo 62 98888-0000.');
+    const ig=cleanHandle(insta.value),tk=cleanHandle(tik.value);
+    if(ig&&!goodHandle(ig)) return fail('Instagram: use só o nome de usuário, como @casadoscalcados.');
+    if(tk&&!goodHandle(tk)) return fail('TikTok: use só o nome de usuário, como @minhaloja.');
+    const fb=face.value.trim(),sv=site.value.trim(),em=mail.value.trim();
+    if(fb&&fixUrl(fb)===null) return fail('Facebook: informe o endereço da página, como facebook.com/minhaloja.');
+    if(sv&&fixUrl(sv)===null) return fail('Site: informe o endereço, como www.minhaloja.com.br.');
+    if(em&&!goodMail(em)) return fail('E-mail inválido. Use algo como contato@minhaloja.com.');
     const keepLogo=draft.store.logo;
-    change(d=>{Object.assign(d.store,{name:nm,about:about.value.trim(),hours:hours.value.trim(),address:addr.value.trim(),whatsapp:digits});if(keepLogo) d.store.logo=keepLogo;});
+    change(d=>{Object.assign(d.store,{name:nm,about:about.value.trim(),hours:hours.value.trim(),address:addr.value.trim(),whatsapp:digits});
+      const opt=(k,v)=>{if(v) d.store[k]=v;else delete d.store[k];};
+      opt('whatsapp2',d2);opt('whatsapp2Label',d2?wa2l.value.trim():'');opt('instagram',ig);opt('tiktok',tk);opt('facebook',fb);opt('site',sv);opt('email',em);opt('extra',extra.value.trim());
+      if(keepLogo) d.store.logo=keepLogo;});
     toast('Dados da loja atualizados.');
   };
   return h('div',{},
@@ -2304,6 +2345,11 @@ function viewStore(){
           field('Horário de funcionamento','s-hours',hours),
           field('Endereço','s-addr',addr),
           field('WhatsApp','s-wa',wa,'','Com DDD. O cliente toca e abre a conversa.'),
+          h('div',{class:'fgrid'},field('Segundo número (opcional)','s-wa2',wa2),field('Nome do 2º número','s-wa2l',wa2l)),
+          h('div',{class:'fgrid'},field('Instagram','s-insta',insta),field('Facebook','s-face',face)),
+          h('div',{class:'fgrid'},field('TikTok','s-tik',tik),field('E-mail','s-mail',mail)),
+          field('Site','s-site',site),
+          field('Outras informações','s-extra',extra,'','Aparece no rodapé da vitrine. Ex.: formas de pagamento, estacionamento.'),
           err,
           h('div',{class:'form-act'},h('button',{type:'submit',class:'btn primary'},'Salvar dados')))),
       themePanel(),
