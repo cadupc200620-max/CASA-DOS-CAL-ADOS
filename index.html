@@ -2631,10 +2631,12 @@ function viewCredList(all){
   const recMonth=credData().entries.filter(e=>e.type==='pay'&&String(e.d).slice(0,7)===mon).reduce((a,e)=>a+e.amt,0);
   const tbody=h('tbody');
   const tabEls=[];
+  const top=all.filter(x=>!x.c.parent);
   if(['','late','ok','paid'].indexOf(ui.credF)<0) ui.credF='';
   function paintRows(){
     const q=norm(ui.credQ);
     const list=all.filter(x=>{
+      if(x.c.parent) return false;
       if(ui.credF&&x.status!==ui.credF) return false;
       return !q||norm(x.c.name+' '+(x.c.phone||'')).indexOf(q)>=0;
     }).sort((a,b)=>collator.compare(a.c.name,b.c.name));
@@ -2644,13 +2646,13 @@ function viewCredList(all){
       h('td',{},h('span',{class:'pill '+CRED_PILL[x.status]},CRED_LABEL[x.status])),
       h('td',{class:'muted'},credPromise(x.c)?h('div',{class:'promo-tag'},'Prometeu pagar em '+fmtDate(credPromise(x.c))):null,x.status==='late'?money(x.overdue)+' vencido desde '+fmtDate(x.since):(x.next&&x.bal>0?'Próximo: '+fmtDate(x.next.due)+' · '+money(x.next.open):'—')),
       h('td',{class:'acts'},h('button',{class:'btn sm',type:'button',onclick:()=>{ui.credCli=x.c.id;ui.delE=null;window.scrollTo(0,0);render();}},'Abrir')))):
-      [h('tr',{},h('td',{colspan:5,class:'empty-cell'},!all.length?'Nenhum cliente no crediário. Use “Novo cliente” para começar.':(q?'Nenhum cliente com essa busca.':CRED_EMPTY[ui.credF]||'Nenhum cliente.')))]));
+      [h('tr',{},h('td',{colspan:5,class:'empty-cell'},!top.length?'Nenhum cliente no crediário. Use “Novo cliente” para começar.':(q?'Nenhum cliente com essa busca.':CRED_EMPTY[ui.credF]||'Nenhum cliente.')))]));
     tabEls.forEach(e=>{const on=ui.credF===e[0];e[1].classList.toggle('on',on);e[1].setAttribute('aria-pressed',on?'true':'false');});
   }
   const okList=all.filter(x=>x.status==='ok'),nOk=okList.length,okSum=okList.reduce((a,x)=>a+Math.max(0,x.bal),0);
   const search=h('input',{class:'input',type:'search',id:'cr-q',placeholder:'Buscar cliente',value:ui.credQ,autocomplete:'off','aria-label':'Buscar cliente',oninput:()=>{ui.credQ=search.value;paintRows();}});
   const tabs=h('div',{class:'chips credtabs',role:'group','aria-label':'Situação dos clientes'},
-    [['','Todos',all.length],['late','Atrasados',all.filter(x=>x.status==='late').length],['ok','Em dia',all.filter(x=>x.status==='ok').length],['paid','Quitados',all.filter(x=>x.status==='paid').length]]
+    [['','Todos',top.length],['late','Atrasados',top.filter(x=>x.status==='late').length],['ok','Em dia',top.filter(x=>x.status==='ok').length],['paid','Quitados',top.filter(x=>x.status==='paid').length]]
       .map(t=>{const el=h('button',{type:'button',class:'chip'+(t[0]==='late'?' late':''),onclick:()=>{ui.credF=t[0];paintRows();}},t[1],h('span',{class:'n'},t[2]));tabEls.push([t[0],el]);return el;}));
   paintRows();
   return h('div',{},
