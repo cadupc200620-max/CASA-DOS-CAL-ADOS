@@ -2518,8 +2518,12 @@ function credCalc(c){
   const es=credData().entries.filter(e=>e.cid===c.id).sort(entryCmp);
   const sales=es.filter(e=>e.type==='sale');
   const sold=sales.reduce((a,e)=>a+e.amt,0),paid=es.filter(e=>e.type==='pay').reduce((a,e)=>a+e.amt,0);
-  const ps=sales.flatMap(parcelsOf).sort((a,b)=>(a.due<b.due?-1:a.due>b.due?1:0)||a.k-b.k);
-  let pool=paid;
+  /* venda com "merge": soma o saldo em aberto de antes e divide tudo em novas parcelas; as parcelas antigas deixam de valer */
+  let mi=-1;es.forEach((e,i)=>{if(e.type==='sale'&&e.merge) mi=i;});
+  let prior=0;if(mi>=0){for(let i=0;i<mi;i++) prior+=es[i].type==='sale'?es[i].amt:-es[i].amt;prior=Math.max(0,prior);}
+  const used=mi>=0?es.slice(mi):es;
+  const ps=used.filter(e=>e.type==='sale').flatMap(e=>parcelsOf(mi>=0&&e===es[mi]?Object.assign({},e,{amt:e.amt+prior}):e)).sort((a,b)=>(a.due<b.due?-1:a.due>b.due?1:0)||a.k-b.k);
+  let pool=mi>=0?used.filter(e=>e.type==='pay').reduce((a,e)=>a+e.amt,0):paid;
   ps.forEach(x=>{const v=Math.min(pool,x.amt);x.paid=v;x.open=x.amt-v;pool-=v;});
   const t=todayStr();
   const late=ps.filter(x=>x.open>0&&x.due<t);
@@ -2529,7 +2533,7 @@ function credCalc(c){
   const status=bal<=0?'paid':(overdue>0?'late':'ok');
   let run=0;
   const rows=es.map(e=>{run+=e.type==='sale'?e.amt:-e.amt;return {e:e,after:run};});
-  return {c:c,es:es,sold:sold,paid:paid,bal:bal,parcels:ps,overdue:overdue,since:late.length?late[0].due:null,next:next,status:status,rows:rows};
+  return {merge:mi>=0?{id:es[mi].id,prior:prior,total:es[mi].amt+prior}:null,c:c,es:es,sold:sold,paid:paid,bal:bal,parcels:ps,overdue:overdue,since:late.length?late[0].due:null,next:next,status:status,rows:rows};
 }
 const CRED_EMPTY={late:'Nenhum cliente em atraso.',ok:'Nenhum cliente em dia com saldo a pagar.',paid:'Nenhum cliente quitado ainda.'};
 const CRED_LABEL={ok:'Em dia',late:'Em atraso',paid:'Quitado',new:'Sem compras'};
@@ -2636,7 +2640,7 @@ function viewCredList(all){
   function paintRows(){
     const q=norm(ui.credQ);
     const list=all.filter(x=>{
-      if(x.c.parent) return false;
+      if(x.c.parent&&ui.credF!=='late') return false;
       if(ui.credF&&x.status!==ui.credF) return false;
       return !q||norm(x.c.name+' '+(x.c.phone||'')).indexOf(q)>=0;
     }).sort((a,b)=>collator.compare(a.c.name,b.c.name));
@@ -2652,7 +2656,7 @@ function viewCredList(all){
   const okList=all.filter(x=>x.status==='ok'),nOk=okList.length,okSum=okList.reduce((a,x)=>a+Math.max(0,x.bal),0);
   const search=h('input',{class:'input',type:'search',id:'cr-q',placeholder:'Buscar cliente',value:ui.credQ,autocomplete:'off','aria-label':'Buscar cliente',oninput:()=>{ui.credQ=search.value;paintRows();}});
   const tabs=h('div',{class:'chips credtabs',role:'group','aria-label':'Situação dos clientes'},
-    [['','Todos',top.length],['late','Atrasados',top.filter(x=>x.status==='late').length],['ok','Em dia',top.filter(x=>x.status==='ok').length],['paid','Quitados',top.filter(x=>x.status==='paid').length]]
+    [['','Todos',top.length],['late','Atrasados',all.filter(x=>x.status==='late').length],['ok','Em dia',top.filter(x=>x.status==='ok').length],['paid','Quitados',top.filter(x=>x.status==='paid').length]]
       .map(t=>{const el=h('button',{type:'button',class:'chip'+(t[0]==='late'?' late':''),onclick:()=>{ui.credF=t[0];paintRows();}},t[1],h('span',{class:'n'},t[2]));tabEls.push([t[0],el]);return el;}));
   paintRows();
   return h('div',{},
@@ -2744,7 +2748,7 @@ function viewCredClient(x){
         h('thead',{},h('tr',{},h('th',{},'Data'),h('th',{},'Descrição'),h('th',{},'Tipo'),h('th',{class:'num'},'Valor'),h('th',{class:'num'},'Saldo depois'),h('th',{},h('span',{class:'sr'},'Ações')))),
         h('tbody',{},x.rows.length?[...x.rows].reverse().map(r=>h('tr',{},
           h('td',{class:'mono'},fmtDate(r.e.d)),
-          h('td',{},h('span',{class:'pname'},r.e.desc||(r.e.type==='sale'?'Venda':'Pagamento')),r.e.type==='sale'&&r.e.n>1?h('span',{class:'muted'},' · '+r.e.n+'x'):null),
+          h('td',{},h('span',{class:'pname'},r.e.desc||(r.e.type==='sale'?'Venda':'Pagamento')),r.e.type==='sale'&&r.e.n>1?h('span',{class:'muted'},' · '+r.e.n+'x'+(x.merge&&x.merge.id===r.e.id&&x.merge.prior>0?' sobre '+money(x.merge.total)+' (soma o saldo anterior de '+money(x.merge.prior)+')':'')):null),
           h('td',{},h('span',{class:'pill '+(r.e.type==='sale'?'low':'in')},r.e.type==='sale'?'Venda':'Pagamento')),
           h('td',{class:'num'},(r.e.type==='sale'?'+':'−')+money(r.e.amt)),
           h('td',{class:'num'},money(r.after)),
@@ -2851,9 +2855,10 @@ function credModal(){
   const qBox=field('Quantidade','cs-qty',qty);qBox.hidden=true;
   const desc=h('input',{class:'input',id:'cs-desc',type:'text',maxlength:'120',placeholder:'Ex.: 1 sandália tamanho 37 feminina de 30 reais',autocomplete:'off',value:ed?ed.desc||'':''});
   const amt=h('input',{class:'input',id:'cs-amt',type:'text',inputmode:'decimal',placeholder:'0,00',value:ed?(ed.amt/100).toFixed(2).replace('.',','):''});
+  const merge=h('input',{type:'checkbox',id:'cs-merge',checked:!ed&&calc.bal>0,onchange:()=>showPrev()});
   const nsel=h('select',{class:'input',id:'cs-n'},...Array.from({length:12},(_,i)=>h('option',{value:String(i+1)},i===0?'À vista no crediário (1x)':(i+1)+'x')));
   const first=h('input',{class:'input',id:'cs-first',type:'date',value:ed?(ed.first||ed.d):addMonths(todayStr(),1)});
-  if(ed) nsel.value=String(ed.n||1);
+  nsel.value=ed?String(ed.n||1):'3';
   const paidNow=h('input',{class:'input',id:'cs-paid',type:'text',inputmode:'decimal',placeholder:'0,00'});
   const prev=h('p',{class:'hint'});
   const freeHint=h('p',{class:'hint',id:'cs-free'});
@@ -2889,7 +2894,8 @@ function credModal(){
   }
   function showPrev(){
     const v=parseMoney(amt.value),n=parseInt(nsel.value,10);
-    prev.textContent=v>0?n+(n===1?' parcela':' parcelas')+' de '+money(Math.floor(v/n))+(v%n?' (a primeira com os centavos)':'')+', a primeira vence em '+(validDate(first.value)?fmtDate(first.value):'—')+'.':'';
+    const carry=(!ed&&merge.checked&&calc.bal>0)?calc.bal:0,T=v>0?v+carry:0;
+    prev.textContent=v>0?(carry?'Saldo em aberto '+money(carry)+' + esta venda '+money(v)+' = '+money(T)+'. Fica em ':'')+n+(n===1?' parcela':' parcelas')+' de '+money(Math.floor(T/n))+(T%n?' (a primeira com os centavos)':'')+', a primeira vence em '+(validDate(first.value)?fmtDate(first.value):'—')+'.':'';
   }
   prod.addEventListener('change',()=>{sz.value='';fillProd();});sz.addEventListener('change',fillProd);qty.addEventListener('input',fillProd);
   nsel.addEventListener('change',showPrev);first.addEventListener('input',()=>{touchedFirst=true;showPrev();});
@@ -2917,6 +2923,7 @@ function credModal(){
     }
     change(d=>{
       const e={id:uid(),cid:cl.id,type:'sale',amt:v,d:dt.value,desc:desc.value.trim(),n:n,first:first.value,at:new Date().toISOString()};
+      if(merge.checked) e.merge=true;
       if(p){e.pid=p.id;e.vid=vv.id;e.q=q;const pp=d.products.find(z=>z.id===p.id),v2=pp.vars.find(z=>z.id===vv.id);v2.qty-=q;addMove(d,pp,v2,'out',-q,'Crediário: '+cl.name);}
       ensureCred(d).entries.push(e);
       if(pn>0) ensureCred(d).entries.push({id:uid(),cid:cl.id,type:'pay',amt:pn,d:dt.value,how:'Outro',obs:'Já pago antes do cadastro',desc:'Pagamento (Outro) · Já pago antes do cadastro',at:new Date(Date.now()+1).toISOString()});
@@ -2931,7 +2938,9 @@ function credModal(){
     ed?null:h('div',{class:'fgrid'},szBox,qBox),
     field('Descrição','cs-desc',desc,'',ed?'':'Item que não está no estoque? É só escrever aqui, como "1 sandália tamanho 37 feminina de 30 reais": o valor é preenchido sozinho.'),freeHint,
     h('div',{class:'fgrid'},field('Valor total (R$)','cs-amt',amt),field('Parcelas','cs-n',nsel)),
-    dtFirst,prev,
+    dtFirst,
+    ed?null:h('label',{class:'check',style:'margin-top:4px'},merge,h('span',{},'Somar com o saldo em aberto e dividir tudo nas parcelas abaixo (as parcelas antigas são substituídas)')),
+    prev,
     ed?null:field('Já pago desta venda (opcional)','cs-paid',paidNow,'','Para vendas antigas: o que o cliente já pagou até hoje.'),
     err,
     h('div',{class:'form-act'},h('button',{type:'submit',class:'btn primary'},ed?'Salvar':'Lançar venda'),h('button',{type:'button',class:'btn ghost',onclick:close},'Cancelar'))));
